@@ -1,0 +1,88 @@
+
+services:
+  # Base de Datos
+  postgres:
+    image: postgres:15
+    container_name: indusync_db
+    environment:
+      POSTGRES_DB: indusync
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./backend/db/init.sql:/docker-entrypoint-initdb.d/init.sql
+    ports:
+      - "5432:5432"
+    networks:
+      - indusync_network
+
+  # Broker MQTT
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: indusync_mqtt
+    ports:
+      - "1883:1883"
+    volumes:
+      - ./mosquitto/config/mosquitto.conf:/mosquitto/config/mosquitto.conf
+    networks:
+      - indusync_network
+
+  # Backend (FastAPI)
+  backend:
+    build: ./backend
+    container_name: indusync_backend
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app
+    environment:
+      - PYTHONUNBUFFERED=1
+      - DATABASE_URL=postgresql://${DB_USER}:${DB_PASSWORD}@postgres:5432/indusync
+      - MQTT_BROKER=mosquitto
+      - MQTT_PORT=1883
+    depends_on:
+      - postgres
+      - mosquitto
+    networks:
+      - indusync_network
+
+  # Frontend (React)
+  frontend:
+    build: ./frontend
+    container_name: indusync_frontend
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    environment:
+      - REACT_APP_API_URL=http://localhost:8000
+    depends_on:
+      - backend
+    networks:
+      - indusync_network
+
+  # Grafana (Dashboards)
+  grafana:
+    image: grafana/grafana:latest
+    container_name: indusync_grafana
+    user: "0"
+    ports:
+      - "3001:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD}
+    depends_on:
+      - postgres
+    networks:
+      - indusync_network
+
+networks:
+  indusync_network:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  grafana_data:
