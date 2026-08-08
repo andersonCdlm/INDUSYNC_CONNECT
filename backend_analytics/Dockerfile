@@ -1,4 +1,11 @@
 FROM python:3.9-slim
+
+# Instalar dependencias del sistema necesarias para compilar librerías y conectar Postgres
+RUN apt-get update && apt-get install -y \
+  gcc \
+  libpq-dev \
+  && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app
 
 # Copiar archivos de requirements.txt

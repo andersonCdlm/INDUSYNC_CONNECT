@@ -1,6 +1,17 @@
+version: '3.8'
+
+networks:
+  indusync_network:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  mosquitto_data:
+  mosquitto_log:
+  grafana_data:
 
 services:
-  # Base de Datos
+  # 1. Base de Datos PostgreSQL
   postgres:
     image: postgres:15
     container_name: indusync_db
@@ -10,13 +21,14 @@ services:
       POSTGRES_PASSWORD: ${DB_PASSWORD}
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./backend/db/init.sql:/docker-entrypoint-initdb.d/init.sql
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql
     ports:
       - "5432:5432"
     networks:
       - indusync_network
+    restart: unless-stopped
 
-  # Broker MQTT
+  # 2. Broker MQTT Mosquitto
   mosquitto:
     image: eclipse-mosquitto:2
     container_name: indusync_mqtt
@@ -24,19 +36,21 @@ services:
       - "1883:1883"
     volumes:
       - ./mosquitto/config/mosquitto.conf:/mosquitto/config/mosquitto.conf
+      - mosquitto_data:/mosquitto/data
+      - mosquitto_log:/mosquitto/log
     networks:
       - indusync_network
+    restart: unless-stopped
 
-  # Backend (FastAPI)
-  backend:
-    build: ./backend
-    container_name: indusync_backend
+  # 3. Backend Analytics (Python / FastAPI)
+  backend_analytics:
+    build: ./backend_analytics
+    container_name: indusync_analytics
     ports:
       - "8000:8000"
     volumes:
-      - ./backend:/app
+      - ./backend_analytics:/app
     environment:
-      - PYTHONUNBUFFERED=1
       - DATABASE_URL=postgresql://${DB_USER}:${DB_PASSWORD}@postgres:5432/indusync
       - MQTT_BROKER=mosquitto
       - MQTT_PORT=1883
@@ -45,44 +59,53 @@ services:
       - mosquitto
     networks:
       - indusync_network
+    restart: unless-stopped
 
-  # Frontend (React)
+  # 4. Backend Manage (Node.js / Express / CRUD)
+  backend_manage:
+    build: ./backend_manage
+    container_name: indusync_manage
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./backend_manage:/app
+      - /app/node_modules
+    environment:
+      - DATABASE_URL=postgresql://${DB_USER}:${DB_PASSWORD}@postgres:5432/indusync
+      - PORT=3000
+    depends_on:
+      - postgres
+    networks:
+      - indusync_network
+    restart: unless-stopped
+
+  # 5. Frontend (React + Vite)
   frontend:
     build: ./frontend
     container_name: indusync_frontend
     ports:
-      - "3000:3000"
-    volumes:
-      - ./frontend:/app
-      - /app/node_modules
+      - "5173:5173"
     environment:
-      - REACT_APP_API_URL=http://localhost:8000
+      - VITE_API_ANALYTICS_URL=http://localhost:8000
+      - VITE_API_MANAGE_URL=http://localhost:3000
     depends_on:
-      - backend
+      - backend_analytics
+      - backend_manage
     networks:
       - indusync_network
+    restart: unless-stopped
 
-  # Grafana (Dashboards)
+  # 6. Grafana (Dashboards)
   grafana:
     image: grafana/grafana:latest
     container_name: indusync_grafana
-    user: "0"
     ports:
       - "3001:3000"
     volumes:
       - grafana_data:/var/lib/grafana
       - ./grafana/provisioning:/etc/grafana/provisioning
-    environment:
-      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD}
     depends_on:
       - postgres
     networks:
       - indusync_network
-
-networks:
-  indusync_network:
-    driver: bridge
-
-volumes:
-  postgres_data:
-  grafana_data:
+    restart: unless-stopped
