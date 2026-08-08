@@ -1,0 +1,21 @@
+# ============================================================================
+# INDUSYNC CONNECT - Datasource PostgreSQL para Grafana
+# Autor: Luis Anderson Tique Pinto - Ficha 2977389
+# ============================================================================
+apiVersion: 1
+
+datasources:
+  - name: INDUSYNC PostgreSQL
+    uid: indusync_pg
+    type: postgres
+    access: proxy
+    url: postgres:5432            # nombre del servicio en docker-compose
+    database: indusync
+    user: ${DB_USER}
+    secureJsonData:
+      password: ${DB_PASSWORD}
+    jsonData:
+      sslmode: disable
+      schema: indusync
+    isDefault: true
+    editable: true

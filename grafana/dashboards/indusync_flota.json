@@ -1,0 +1,54 @@
+{
+  "uid": "indusync-flota",
+  "title": "INDUSYNC CONNECT - Dashboard de Control de Flota",
+  "tags": ["indusync", "iot"],
+  "timezone": "America/Bogota",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5s",
+  "time": { "from": "now-6h", "to": "now" },
+  "panels": [
+    {
+      "id": 1, "type": "stat", "title": "Disponibilidad de Flota (%)",
+      "gridPos": { "h": 6, "w": 6, "x": 0, "y": 0 },
+      "datasource": { "type": "postgres", "uid": "indusync_pg" },
+      "targets": [{ "refId": "A", "format": "table",
+        "rawSql": "SELECT count(*) FILTER (WHERE estado = 'ACTIVO') * 100.0 / NULLIF(count(*), 0) AS disponibilidad FROM indusync.dispositivos;" }]
+    },
+    {
+      "id": 2, "type": "stat", "title": "Alertas Pendientes",
+      "gridPos": { "h": 6, "w": 6, "x": 6, "y": 0 },
+      "datasource": { "type": "postgres", "uid": "indusync_pg" },
+      "targets": [{ "refId": "A", "format": "table",
+        "rawSql": "SELECT count(*) AS alertas_pendientes FROM indusync.alertas WHERE resuelto = FALSE;" }]
+    },
+    {
+      "id": 3, "type": "stat", "title": "MTBF (horas)",
+      "gridPos": { "h": 6, "w": 6, "x": 12, "y": 0 },
+      "datasource": { "type": "postgres", "uid": "indusync_pg" },
+      "targets": [{ "refId": "A", "format": "table",
+        "rawSql": "SELECT COALESCE(AVG(EXTRACT(EPOCH FROM (siguiente - timestamp_alerta)) / 3600.0), 0) AS mtbf_horas FROM (SELECT timestamp_alerta, LEAD(timestamp_alerta) OVER (PARTITION BY id_dispositivo ORDER BY timestamp_alerta) AS siguiente FROM indusync.alertas) t WHERE siguiente IS NOT NULL;" }]
+    },
+    {
+      "id": 4, "type": "stat", "title": "MTTR (horas)",
+      "gridPos": { "h": 6, "w": 6, "x": 18, "y": 0 },
+      "datasource": { "type": "postgres", "uid": "indusync_pg" },
+      "targets": [{ "refId": "A", "format": "table",
+        "rawSql": "SELECT COALESCE(AVG(EXTRACT(EPOCH FROM (timestamp_resolucion - timestamp_alerta)) / 3600.0), 0) AS mttr_horas FROM indusync.alertas WHERE resuelto = TRUE AND timestamp_resolucion IS NOT NULL;" }]
+    },
+    {
+      "id": 5, "type": "timeseries", "title": "Telemetría en Tiempo Real (Ficha Técnica N°1)",
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 6 },
+      "datasource": { "type": "postgres", "uid": "indusync_pg" },
+      "targets": [{ "refId": "A", "format": "time_series",
+        "rawSql": "SELECT $__time(timestamp_lectura), presion_max AS \"Presión (Bar)\", temperatura_max AS \"Temperatura (°C)\", rms_vibracion AS \"Vibración (g)\" FROM indusync.telemetria WHERE $__timeFilter(timestamp_lectura) ORDER BY timestamp_lectura;" }]
+    },
+    {
+      "id": 6, "type": "table", "title": "Últimas Lecturas por Máquina",
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 14 },
+      "datasource": { "type": "postgres", "uid": "indusync_pg" },
+      "targets": [{ "refId": "A", "format": "table",
+        "rawSql": "SELECT DISTINCT ON (id_dispositivo) id_dispositivo AS maquina, timestamp_lectura AS ultima_lectura, presion_max AS presion, temperatura_max AS temperatura, rms_vibracion AS vibracion, estado_conexion FROM indusync.telemetria ORDER BY id_dispositivo, timestamp_lectura DESC;" }]
+    }
+  ]
+}

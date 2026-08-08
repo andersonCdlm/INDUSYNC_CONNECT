@@ -1,5 +1,4 @@
-version: '3.8'
-
+# version: "3.8" 
 networks:
   indusync_network:
     driver: bridge
@@ -11,7 +10,7 @@ volumes:
   grafana_data:
 
 services:
-  # 1. Base de Datos PostgreSQL
+  # 1. Base de Datos PostgreSQL (Persistencia de Series de Tiempo)
   postgres:
     image: postgres:15
     container_name: indusync_db
@@ -28,12 +27,19 @@ services:
       - indusync_network
     restart: unless-stopped
 
-  # 2. Broker MQTT Mosquitto
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d indusync"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # 2. Broker MQTT Mosquitto (Telemetría ESP32 -> Backend)
   mosquitto:
     image: eclipse-mosquitto:2
     container_name: indusync_mqtt
     ports:
       - "1883:1883"
+      - "9001:9001" 
     volumes:
       - ./mosquitto/config/mosquitto.conf:/mosquitto/config/mosquitto.conf
       - mosquitto_data:/mosquitto/data
@@ -42,7 +48,7 @@ services:
       - indusync_network
     restart: unless-stopped
 
-  # 3. Backend Analytics (Python / FastAPI)
+  # 3. Backend Analytics (Python / FastAPI / Scikit-learn)
   backend_analytics:
     build: ./backend_analytics
     container_name: indusync_analytics
@@ -55,13 +61,15 @@ services:
       - MQTT_BROKER=mosquitto
       - MQTT_PORT=1883
     depends_on:
-      - postgres
-      - mosquitto
+      postgres:
+        condition: service_healthy 
+      mosquitto:
+        condition: service_started
     networks:
       - indusync_network
     restart: unless-stopped
 
-  # 4. Backend Manage (Node.js / Express / CRUD)
+  # 4. Backend Manage (Node.js / Express / WebSockets)
   backend_manage:
     build: ./backend_manage
     container_name: indusync_manage
@@ -72,14 +80,19 @@ services:
       - /app/node_modules
     environment:
       - DATABASE_URL=postgresql://${DB_USER}:${DB_PASSWORD}@postgres:5432/indusync
+      - MQTT_BROKER=mosquitto
+      - MQTT_PORT=1883
       - PORT=3000
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
+      mosquitto:
+        condition: service_started
     networks:
       - indusync_network
     restart: unless-stopped
 
-  # 5. Frontend (React + Vite)
+  # 5. Frontend (React + Vite - Dashboard de Control de Flota)
   frontend:
     build: ./frontend
     container_name: indusync_frontend
@@ -88,6 +101,7 @@ services:
     environment:
       - VITE_API_ANALYTICS_URL=http://localhost:8000
       - VITE_API_MANAGE_URL=http://localhost:3000
+      - VITE_WS_URL=ws://localhost:3000
     depends_on:
       - backend_analytics
       - backend_manage
@@ -95,7 +109,7 @@ services:
       - indusync_network
     restart: unless-stopped
 
-  # 6. Grafana (Dashboards)
+  # 6. Grafana (Visualización de KPIs MTBF / MTTR)
   grafana:
     image: grafana/grafana:latest
     container_name: indusync_grafana
@@ -104,8 +118,15 @@ services:
     volumes:
       - grafana_data:/var/lib/grafana
       - ./grafana/provisioning:/etc/grafana/provisioning
+      - ./grafana/dashboards:/etc/grafana/dashboards
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD:-indusync2026}
+      - DB_USER=${DB_USER}          
+      - DB_PASSWORD=${DB_PASSWORD}
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
     networks:
       - indusync_network
     restart: unless-stopped
