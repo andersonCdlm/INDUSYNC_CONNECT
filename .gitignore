@@ -2,6 +2,7 @@
 .env
 *.env
 *.env.local
+!example.env 
 
 # Node.js
 node_modules/
