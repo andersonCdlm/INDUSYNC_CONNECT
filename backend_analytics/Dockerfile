@@ -1,4 +1,4 @@
-FROM python:3.9-slim
+FROM python:3.11-slim
 
 # Instalar dependencias del sistema necesarias para compilar librerías y conectar Postgres
 RUN apt-get update && apt-get install -y \

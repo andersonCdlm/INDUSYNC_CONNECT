@@ -57,7 +57,11 @@ services:
     volumes:
       - ./backend_analytics:/app
     environment:
-      - DATABASE_URL=postgresql://${DB_USER}:${DB_PASSWORD}@postgres:5432/indusync
+      - DB_HOST=postgres        
+      - DB_PORT=5432
+      - DB_USER=${DB_USER}
+      - DB_PASSWORD=${DB_PASSWORD}
+      - DB_NAME=indusync
       - MQTT_BROKER=mosquitto
       - MQTT_PORT=1883
     depends_on:
@@ -121,8 +125,8 @@ services:
       - ./grafana/dashboards:/etc/grafana/dashboards
     environment:
       - GF_SECURITY_ADMIN_USER=admin
-      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD:-indusync2026}
-      - DB_USER=${DB_USER}          
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD}
+      - DB_USER=${DB_USER}
       - DB_PASSWORD=${DB_PASSWORD}
     depends_on:
       postgres:
