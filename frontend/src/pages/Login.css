@@ -1,0 +1,9 @@
+/* Estilos del Login - INDUSYNC CONNECT */
+.login-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  background: #0f172a;
+  color: #e2e8f0;
+}

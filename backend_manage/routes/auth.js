@@ -11,7 +11,6 @@ router.post('/login', async (req, res) => {
   const { email, password } = req.body;
 
   try {
-    // Validar campos
     if (!email || !password) {
       return res.status(400).json({ 
         success: false, 
@@ -21,7 +20,7 @@ router.post('/login', async (req, res) => {
 
     // Buscar usuario en la base de datos
     const result = await pool.query(
-      'SELECT id, email, password_hash, full_name, role, is_active FROM users WHERE email = $1',
+      'SELECT id_usuario, email, password_hash, nombre_usuario, id_rol, id_empresa FROM indusync.usuarios WHERE email = $1',
       [email]
     );
 
@@ -34,14 +33,6 @@ router.post('/login', async (req, res) => {
 
     const user = result.rows[0];
 
-    // Verificar si el usuario está activo
-    if (!user.is_active) {
-      return res.status(403).json({ 
-        success: false, 
-        message: 'Usuario inactivo. Contacte al administrador' 
-      });
-    }
-
     // Verificar contraseña
     const isValidPassword = await bcrypt.compare(password, user.password_hash);
 
@@ -52,21 +43,15 @@ router.post('/login', async (req, res) => {
       });
     }
 
-    // Actualizar último login
-    await pool.query(
-      'UPDATE users SET last_login = NOW() WHERE id = $1',
-      [user.id]
-    );
-
     // Generar token JWT
     const token = jwt.sign(
       { 
-        id: user.id, 
+        id: user.id_usuario, 
         email: user.email, 
-        role: user.role 
+        role: user.id_rol 
       },
       SECRET_KEY,
-      { expiresIn: '8h' } // Token expira en 8 horas
+      { expiresIn: '8h' }
     );
 
     res.json({
@@ -75,10 +60,10 @@ router.post('/login', async (req, res) => {
       data: {
         token,
         user: {
-          id: user.id,
+          id: user.id_usuario,
           email: user.email,
-          full_name: user.full_name,
-          role: user.role
+          full_name: user.nombre_usuario,
+          role: user.id_rol
         }
       }
     });
@@ -92,11 +77,11 @@ router.post('/login', async (req, res) => {
   }
 });
 
-// VERIFICAR TOKEN (para validar sesión)
+// VERIFICAR TOKEN
 router.get('/verify', verifyToken, async (req, res) => {
   try {
     const result = await pool.query(
-      'SELECT id, email, full_name, role, is_active FROM users WHERE id = $1',
+      'SELECT id_usuario, email, nombre_usuario, id_rol, id_empresa FROM indusync.usuarios WHERE id_usuario = $1',
       [req.user.id]
     );
 
@@ -107,10 +92,16 @@ router.get('/verify', verifyToken, async (req, res) => {
       });
     }
 
+    const user = result.rows[0];
     res.json({
       success: true,
       data: {
-        user: result.rows[0]
+        user: {
+          id: user.id_usuario,
+          email: user.email,
+          full_name: user.nombre_usuario,
+          role: user.id_rol
+        }
       }
     });
   } catch (error) {
@@ -122,11 +113,9 @@ router.get('/verify', verifyToken, async (req, res) => {
   }
 });
 
-// LOGOUT (en el frontend se elimina el token, pero podemos registrar el logout)
+// LOGOUT
 router.post('/logout', verifyToken, async (req, res) => {
   try {
-    // Aquí podrías agregar el token a una lista negra si usas Redis
-    // Por ahora, solo confirmamos el logout
     res.json({
       success: true,
       message: 'Sesión cerrada correctamente'
@@ -152,11 +141,17 @@ router.put('/change-password', verifyToken, async (req, res) => {
       });
     }
 
-    // Obtener usuario actual
     const result = await pool.query(
-      'SELECT password_hash FROM users WHERE id = $1',
+      'SELECT password_hash FROM indusync.usuarios WHERE id_usuario = $1',
       [req.user.id]
     );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: 'Usuario no encontrado'
+      });
+    }
 
     const user = result.rows[0];
     const isValidPassword = await bcrypt.compare(currentPassword, user.password_hash);
@@ -168,13 +163,11 @@ router.put('/change-password', verifyToken, async (req, res) => {
       });
     }
 
-    // Hashear nueva contraseña
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(newPassword, salt);
 
-    // Actualizar contraseña
     await pool.query(
-      'UPDATE users SET password_hash = $1, updated_at = NOW() WHERE id = $2',
+      'UPDATE indusync.usuarios SET password_hash = $1 WHERE id_usuario = $2',
       [hashedPassword, req.user.id]
     );
 

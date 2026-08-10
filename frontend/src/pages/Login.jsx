@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import axios from 'axios';
 import './Login.css';
-import './App.css';
+import '../App.css';   // ✔ sube a src/ donde sí vive App.css
 
 const Login = () => {
   const [email, setEmail] = useState('');

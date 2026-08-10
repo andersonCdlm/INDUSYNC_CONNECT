@@ -9,7 +9,7 @@ datasources:
     uid: indusync_pg
     type: postgres
     access: proxy
-    url: postgres:5432            # nombre del servicio en docker-compose
+    url: postgres:5432
     database: indusync
     user: ${DB_USER}
     secureJsonData:

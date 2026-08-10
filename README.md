@@ -53,14 +53,14 @@ docker compose ps
 
 ## 🔌 Servicios y puertos
 
-| Servicio              | URL / Puerto                       |
-| --------------------- | ---------------------------------- |
-| Frontend (React)      | http://localhost:5173              |
-| API backend_manage    | http://localhost:3000              |
-| API backend_analytics | http://localhost:8000              |
-| PostgreSQL            | localhost:5442 ❌ → localhost:5432 |
-| Broker MQTT           | tcp://localhost:1883               |
-| Grafana               | http://localhost:3001              |
+| Servicio              | URL / Puerto          |
+| --------------------- | --------------------- |
+| Frontend (React)      | http://localhost:5173 |
+| API backend_manage    | http://localhost:3000 |
+| API backend_analytics | http://localhost:8000 |
+| PostgreSQL            | http://localhost:5432 |
+| Broker MQTT           | tcp://localhost:1883  |
+| Grafana               | http://localhost:3001 |
 
 ## 📟 Firmware ESP32
 
