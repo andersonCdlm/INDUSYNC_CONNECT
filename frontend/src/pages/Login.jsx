@@ -19,10 +19,9 @@ const Login = () => {
         email,
         password
       });
-      
-      localStorage.setItem('token', response.data.token);
-      localStorage.setItem('user', JSON.stringify(response.data.user));
-      
+      localStorage.setItem('token', response.data.data.token);
+      localStorage.setItem('user', JSON.stringify(response.data.data.user));
+            
       window.location.href = '/dashboard';
     } catch (error) {
       setError(error.response?.data?.message || 'Credenciales incorrectas');
