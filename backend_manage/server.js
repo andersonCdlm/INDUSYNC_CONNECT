@@ -6,6 +6,8 @@ const { Server } = require('socket.io');
 const mqtt = require('mqtt');
 const authRoutes = require('./routes/auth');
 const db = require('./config/database');
+const devicesRoutes = require('./routes/devices');
+const alertsRoutes = require('./routes/alerts');
 
 dotenv.config();
 
@@ -22,7 +24,8 @@ app.use(express.urlencoded({ extended: true }));
 
 // Rutas
 app.use('/api/auth', authRoutes);
-
+app.use('/api/devices', devicesRoutes);
+app.use('/api/alerts', alertsRoutes);
 // Ruta de prueba
 app.get('/api/health', (req, res) => {
   res.json({
