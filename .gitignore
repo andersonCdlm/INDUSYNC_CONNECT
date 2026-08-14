@@ -1,4 +1,4 @@
-# Archivos de entorno y secretos (¡MUY IMPORTANTE!)
+S# Archivos de entorno y secretos (¡MUY IMPORTANTE!)
 .env
 *.env
 *.env.local
