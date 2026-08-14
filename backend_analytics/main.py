@@ -1,9 +1,10 @@
 # ============================================================================
 # INDUSYNC CONNECT - Backend Analytics (FastAPI + PostgreSQL)
-# Autor: Luis Anderson Tique Pinto - Ficha 2977389
+# Autor: Luis Anderson Tique Pinto
 # ============================================================================
-# KPIs de mantenimiento (Ficha Técnica N°3): MTBF, MTTR, Disponibilidad.
-# Dentro de Docker la BD se alcanza por el nombre del servicio: "postgres".
+# KPIs de flota (Ficha Técnica N°3): MTBF, MTTR, Disponibilidad.
+# Fuente única de verdad: las VISTAS de init.sql v3
+# (vw_kpis_mantenimiento, vw_alertas_pendientes, vw_ultima_lectura).
 # Conexión perezosa (por petición) => nunca se estrella al arrancar.
 # ============================================================================
 
@@ -24,7 +25,7 @@ DB_CONFIG = {
 app = FastAPI(
     title="INDUSYNC CONNECT - Analytics",
     description="KPIs de flota: MTBF, MTTR, Disponibilidad",
-    version="1.0.0",
+    version="1.1.0",
 )
 
 app.add_middleware(
@@ -57,25 +58,32 @@ def health():
 
 @app.get("/api/kpis")
 def kpis():
-    """MTBF, MTTR y Disponibilidad de flota en una sola llamada."""
+    """MTTR, MTBF, disponibilidad y contadores en una sola llamada (vistas v3)."""
     try:
-        mtbf = query("""
-            SELECT COALESCE(AVG(EXTRACT(EPOCH FROM (siguiente - timestamp_alerta)) / 3600.0), 0) AS mtbf_horas
-            FROM (SELECT timestamp_alerta,
-                         LEAD(timestamp_alerta) OVER (PARTITION BY id_dispositivo ORDER BY timestamp_alerta) AS siguiente
-                  FROM indusync.alertas) t
-            WHERE siguiente IS NOT NULL;""")
-        mttr = query("""
-            SELECT COALESCE(AVG(EXTRACT(EPOCH FROM (timestamp_resolucion - timestamp_alerta)) / 3600.0), 0) AS mttr_horas
-            FROM indusync.alertas
-            WHERE resuelto = TRUE AND timestamp_resolucion IS NOT NULL;""")
-        disp = query("""
-            SELECT count(*) FILTER (WHERE estado = 'ACTIVO') * 100.0 / NULLIF(count(*), 0) AS disponibilidad
-            FROM indusync.dispositivos;""")
+        filas = query(
+            "SELECT mttr_horas, mtbf_horas, disponibilidad_90d "
+            "FROM indusync.vw_kpis_mantenimiento"
+        )
+        mttrs = [f["mttr_horas"] for f in filas if f["mttr_horas"] is not None]
+        mtbfs = [f["mtbf_horas"] for f in filas if f["mtbf_horas"] is not None]
+        disps = [f["disponibilidad_90d"] for f in filas if f["disponibilidad_90d"] is not None]
+
+        dev = query(
+            "SELECT count(*) AS total, "
+            "count(*) FILTER (WHERE estado = 'ACTIVO') AS activos "
+            "FROM indusync.dispositivos"
+        )[0]
+        al = query("SELECT count(*) AS p FROM indusync.vw_alertas_pendientes")[0]
+
+        total, activos = dev["total"], dev["activos"]
         return {
-            "mtbf_horas": float(mtbf[0]["mtbf_horas"]),
-            "mttr_horas": float(mttr[0]["mttr_horas"]),
-            "disponibilidad_flota": float(disp[0]["disponibilidad"] or 0),
+            "totalDevices": total,
+            "activeDevices": activos,
+            "pendingAlerts": al["p"],
+            "availability": round(sum(disps) / len(disps), 1) if disps
+                            else (round(activos / total * 100) if total else 0),
+            "mttr_horas": round(sum(mttrs) / len(mttrs), 1) if mttrs else None,
+            "mtbf_horas": round(sum(mtbfs) / len(mtbfs), 1) if mtbfs else None,
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
@@ -83,13 +91,8 @@ def kpis():
 
 @app.get("/api/telemetria/ultima")
 def ultima_telemetria():
-    """Última lectura de cada dispositivo."""
+    """Última lectura de cada dispositivo (vista v3, columnas reales)."""
     try:
-        return query("""
-            SELECT DISTINCT ON (id_dispositivo)
-                   id_dispositivo, timestamp_lectura, presion_max, temperatura_max,
-                   rms_vibracion, corriente_avg, estado_conexion
-            FROM indusync.telemetria
-            ORDER BY id_dispositivo, timestamp_lectura DESC;""")
+        return query("SELECT * FROM indusync.vw_ultima_lectura")
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

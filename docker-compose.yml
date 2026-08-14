@@ -20,18 +20,18 @@ services:
       POSTGRES_PASSWORD: ${DB_PASSWORD}
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro 
     ports:
       - "5432:5432"
     networks:
       - indusync_network
     restart: unless-stopped
-
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d indusync"]
-      interval: 5s
+      interval: 10s
       timeout: 5s
       retries: 5
+      start_period: 60s
 
   # 2. Broker MQTT Mosquitto (Telemetría ESP32 -> Backend)
   mosquitto:
@@ -41,12 +41,18 @@ services:
       - "1883:1883"
       - "9001:9001" 
     volumes:
-      - ./mosquitto/config/mosquitto.conf:/mosquitto/config/mosquitto.conf
+      - ./mosquitto/config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
       - mosquitto_data:/mosquitto/data
       - mosquitto_log:/mosquitto/log
     networks:
       - indusync_network
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "mosquitto_sub -t '$$SYS/broker/uptime' -C 1 -W 3 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
 
   # 3. Backend Analytics (Python / FastAPI / Scikit-learn)
   backend_analytics:
@@ -69,7 +75,7 @@ services:
       postgres:
         condition: service_healthy 
       mosquitto:
-        condition: service_started
+        condition: service_healthy
     networks:
       - indusync_network
     restart: unless-stopped
@@ -79,6 +85,7 @@ services:
     build: ./backend_manage
     container_name: indusync_manage
     init: true
+    stop_grace_period: 10s 
     ports:
       - "3000:3000"
     volumes:
@@ -94,7 +101,7 @@ services:
       postgres:
         condition: service_healthy
       mosquitto:
-        condition: service_started
+        condition: service_healthy
     networks:
       - indusync_network
     restart: unless-stopped
@@ -103,6 +110,8 @@ services:
   frontend:
     build: ./frontend
     container_name: indusync_frontend
+    init: true
+    stop_grace_period: 10s 
     ports:
       - "5173:5173"
     environment:
@@ -124,8 +133,8 @@ services:
       - "3001:3000"
     volumes:
       - grafana_data:/var/lib/grafana
-      - ./grafana/provisioning:/etc/grafana/provisioning
-      - ./grafana/dashboards:/etc/grafana/dashboards
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/etc/grafana/dashboards:ro
     environment:
       - GF_SECURITY_ADMIN_USER=admin
       - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD}
