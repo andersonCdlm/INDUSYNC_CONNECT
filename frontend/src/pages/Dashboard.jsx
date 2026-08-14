@@ -19,13 +19,57 @@ const estadoClase = (estado = '') => {
   return 'pill inactivo';
 };
 
+// Calcula el tiempo transcurrido real a partir de una fecha ISO del backend.
+// Antes esto era el string fijo "hace 5 s" en dos lugares del componente.
+const timeAgo = (fechaISO) => {
+  if (!fechaISO) return '—';
+  const segundos = Math.floor((Date.now() - new Date(fechaISO).getTime()) / 1000);
+  if (segundos < 0) return 'hace instantes';
+  if (segundos < 60) return `hace ${segundos} s`;
+  if (segundos < 3600) return `hace ${Math.floor(segundos / 60)} min`;
+  if (segundos < 86400) return `hace ${Math.floor(segundos / 3600)} h`;
+  return `hace ${Math.floor(segundos / 86400)} d`;
+};
+
+// Deja solo la alerta más reciente por dispositivo+tipo. Es un respaldo en
+// el frontend: la corrección real va en el backend (indusync_manage), que
+// debe actualizar la alerta existente en vez de insertar una nueva cuando
+// ya hay una sin resolver del mismo tipo para la misma máquina.
+const dedupeAlerts = (lista) => {
+  const porClave = new Map();
+  lista.forEach((a) => {
+    const clave = `${a.id_dispositivo || a.deviceId}-${a.tipo || a.tipo_alerta}`;
+    const fecha = new Date(a.fecha || a.timestamp_alerta || 0).getTime();
+    const existente = porClave.get(clave);
+    if (!existente || fecha > existente._fecha) {
+      porClave.set(clave, { ...a, _fecha: fecha });
+    }
+  });
+  return Array.from(porClave.values()).sort((a, b) => b._fecha - a._fecha);
+};
+
 const Dashboard = () => {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
   const [loading, setLoading] = useState(true);
   const [devices, setDevices] = useState([]);
   const [alerts, setAlerts] = useState([]);
-  const [kpis, setKpis] = useState({ totalDevices: 0, activeDevices: 0, pendingAlerts: 0, availability: 0 });
+  const [kpis, setKpis] = useState({
+    totalDevices: 0,
+    activeDevices: 0,
+    pendingAlerts: 0,
+    availability: 0,
+    mttr: null,
+    mtbf: null,
+  });
+  // Forzamos un re-render cada segundo para que timeAgo() se actualice solo,
+  // sin necesidad de volver a pedirle datos al backend.
+  const [, setTick] = useState(0);
+
+  useEffect(() => {
+    const reloj = setInterval(() => setTick((t) => t + 1), 1000);
+    return () => clearInterval(reloj);
+  }, []);
 
   useEffect(() => {
     const token = localStorage.getItem('token');
@@ -40,7 +84,9 @@ const Dashboard = () => {
       const devs = devRes.status === 'fulfilled' ? (devRes.value.data?.data || devRes.value.data || []) : [];
       const als = alertRes.status === 'fulfilled' ? (alertRes.value.data?.data || alertRes.value.data || []) : [];
       const devsArr = Array.isArray(devs) ? devs : [];
-      const alsArr = Array.isArray(als) ? als : [];
+      const alsArrCrudo = Array.isArray(als) ? als : [];
+      const alsArr = dedupeAlerts(alsArrCrudo);
+
       setDevices(devsArr);
       setAlerts(alsArr);
 
@@ -48,8 +94,10 @@ const Dashboard = () => {
       const fallback = {
         totalDevices: devsArr.length,
         activeDevices: activas,
-        pendingAlerts: alsArr.length,
-        availability: devsArr.length ? Math.round((activas / devsArr.length) * 100) : 0
+        pendingAlerts: alsArr.length, // ya deduplicado, no infla el conteo
+        availability: devsArr.length ? Math.round((activas / devsArr.length) * 100) : 0,
+        mttr: null,
+        mtbf: null,
       };
 
       try {
@@ -59,7 +107,12 @@ const Dashboard = () => {
           totalDevices: k.totalDevices ?? fallback.totalDevices,
           activeDevices: k.activeDevices ?? fallback.activeDevices,
           pendingAlerts: k.pendingAlerts ?? fallback.pendingAlerts,
-          availability: k.availability ?? fallback.availability
+          availability: k.availability ?? fallback.availability,
+          // Estos dos deben venir de indusync.vw_kpis_mantenimiento en el
+          // backend. Si el endpoint todavía no los expone, quedan en null
+          // y la tarjeta lo muestra como "sin datos" en vez de inventar un cero.
+          mttr: k.mttr_horas ?? null,
+          mtbf: k.mtbf_horas ?? null,
         });
       } catch {
         setKpis(fallback);
@@ -117,9 +170,16 @@ const Dashboard = () => {
 
         <section className="kpis">
           <div className="kpi-card"><div className="kpi-icon azul">🖥️</div><div><p>Equipos Conectados</p><h3>{kpis.totalDevices}</h3><small className="up">+{kpis.activeDevices} activos hoy</small></div></div>
-          <div className="kpi-card"><div className="kpi-icon verde">⚙️</div><div><p>Eficiencia Global (OEE)</p><h3>{kpis.availability}%</h3><small className="up">Disponibilidad flota</small></div></div>
+          <div className="kpi-card"><div className="kpi-icon verde">⚙️</div><div><p>Disponibilidad de flota</p><h3>{kpis.availability}%</h3><small className="up">últimos 30 días</small></div></div>
           <div className="kpi-card"><div className="kpi-icon naranja">⚠️</div><div><p>Alertas Activas</p><h3>{kpis.pendingAlerts}</h3><small className="down">requieren atención</small></div></div>
-          <div className="kpi-card"><div className="kpi-icon morado">📦</div><div><p>Rendimiento</p><h3>{kpis.activeDevices * 1534 || 0}</h3><small className="up">unidades/h</small></div></div>
+          <div className="kpi-card">
+            <div className="kpi-icon morado">🛠️</div>
+            <div>
+              <p>MTTR promedio</p>
+              <h3>{kpis.mttr != null ? `${kpis.mttr.toFixed(1)} h` : '—'}</h3>
+              <small>{kpis.mttr != null ? 'correctivos cerrados' : 'sin datos suficientes'}</small>
+            </div>
+          </div>
         </section>
 
         <section className="grid-2">
@@ -141,9 +201,9 @@ const Dashboard = () => {
             <div className="card-head"><h4>Eventos Recientes</h4><span className="chip">tiempo real</span></div>
             <ul className="eventos">
               {(alerts.length ? alerts : [{ tipo: 'Sincronización de datos', severidad: 'INFO' }]).slice(0, 5).map((a, i) => (
-                <li key={i}>
+                <li key={a.id || i}>
                   <span className={`evento-icon ${String(a.severidad || '').toUpperCase().includes('CRIT') ? 'rojo' : String(a.severidad || '').toUpperCase().includes('ALTA') ? 'naranja' : 'azul'}`}>🔔</span>
-                  <div><p>{a.descripcion || a.mensaje || a.tipo || 'Evento de flota'}</p><small>hace 5 s</small></div>
+                  <div><p>{a.descripcion || a.mensaje || a.tipo || 'Evento de flota'}</p><small>{timeAgo(a.fecha || a.timestamp_alerta)}</small></div>
                 </li>
               ))}
             </ul>
@@ -163,7 +223,7 @@ const Dashboard = () => {
                   <td>{d.nombre || d.name}{d.ubicacion ? ` · ${d.ubicacion}` : ''}</td>
                   <td><span className={estadoClase(d.estado || d.status)}>{String(d.estado || d.status || '—').toUpperCase()}</span></td>
                   <td>{d.temperatura != null ? `${d.temperatura}°C` : '--'}</td>
-                  <td>hace 5 s</td>
+                  <td>{timeAgo(d.ultima_conexion || d.ultimaConexion)}</td>
                 </tr>
               ))}
             </tbody>
