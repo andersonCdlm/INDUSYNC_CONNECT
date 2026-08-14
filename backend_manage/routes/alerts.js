@@ -15,9 +15,9 @@ router.get('/', verifyToken, async (req, res) => {
               resuelto,
               id_dispositivo,
               timestamp_alerta AS fecha
-       FROM indusync.alertas
-       ORDER BY resuelto ASC, timestamp_alerta DESC
-       LIMIT 8`
+      FROM indusync.alertas
+      ORDER BY resuelto ASC, timestamp_alerta DESC
+      LIMIT 8`
     );
     res.json({ success: true, data: result.rows });
   } catch (error) {
