@@ -43,6 +43,14 @@ async function procesarTelemetria(d, broadcast) {
     [ts, id, JSON.stringify(d)]
   );
 
+  // ← NUEVO: cada lectura refresca la última conexión del equipo.
+  // Mientras el ESP32 publique, la tabla del Dashboard dirá "hace X s".
+  await pool.query(
+    `UPDATE indusync.dispositivos SET ultima_conexion = to_timestamp($1)
+    WHERE id_dispositivo = $2`,
+    [ts, id]
+  );
+
   if (typeof broadcast === 'function') broadcast({ evento: 'TELEMETRIA', id_dispositivo: id, ...d });
 
   if (d.alerta) {
