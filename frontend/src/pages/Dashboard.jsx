@@ -1,3 +1,8 @@
+/* ============================================================
+  Dashboard.jsx — Componente del Panel de Control (INDUSYNC CONNECT)
+  Autor: Luis Anderson Tique Pinto
+   ============================================================ */
+
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
