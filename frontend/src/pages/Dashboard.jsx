@@ -1,7 +1,7 @@
 /* ============================================================
   Dashboard.jsx — Componente del Panel de Control (INDUSYNC CONNECT)
   Autor: Luis Anderson Tique Pinto
-   ============================================================ */
+============================================================ */
 
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -12,7 +12,8 @@ import './Dashboard.css';
 const API_MANAGE = 'http://localhost:3000';
 const API_ANALYTICS = 'http://localhost:8000';
 
-// Serie de ejemplo para la gráfica (cámbiala por telemetría real cuando la expongas)
+// Serie de ejemplo para la gráfica (mock de negocio declarado;
+// la telemetría real vive en Grafana por diseño de capas)
 const SERIE_PRODUCCION = [62, 64, 61, 66, 70, 68, 72];
 const SERIE_EFICIENCIA = [78, 80, 79, 82, 84, 86, 88];
 const DIAS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
@@ -25,7 +26,6 @@ const estadoClase = (estado = '') => {
 };
 
 // Calcula el tiempo transcurrido real a partir de una fecha ISO del backend.
-// Antes esto era el string fijo "hace 5 s" en dos lugares del componente.
 const timeAgo = (fechaISO) => {
   if (!fechaISO) return '—';
   const segundos = Math.floor((Date.now() - new Date(fechaISO).getTime()) / 1000);
@@ -36,10 +36,8 @@ const timeAgo = (fechaISO) => {
   return `hace ${Math.floor(segundos / 86400)} d`;
 };
 
-// Deja solo la alerta más reciente por dispositivo+tipo. Es un respaldo en
-// el frontend: la corrección real va en el backend (indusync_manage), que
-// debe actualizar la alerta existente en vez de insertar una nueva cuando
-// ya hay una sin resolver del mismo tipo para la misma máquina.
+// Deja solo la alerta más reciente por dispositivo+tipo (respaldo frontend;
+// la dedupe real vive en el backend con ON CONFLICT DO NOTHING).
 const dedupeAlerts = (lista) => {
   const porClave = new Map();
   lista.forEach((a) => {
@@ -67,8 +65,8 @@ const Dashboard = () => {
     mttr: null,
     mtbf: null,
   });
-  // Forzamos un re-render cada segundo para que timeAgo() se actualice solo,
-  // sin necesidad de volver a pedirle datos al backend.
+  // Re-render cada segundo para que timeAgo() se actualice solo,
+  // sin volver a pedir datos al backend.
   const [, setTick] = useState(0);
 
   useEffect(() => {
@@ -99,7 +97,7 @@ const Dashboard = () => {
       const fallback = {
         totalDevices: devsArr.length,
         activeDevices: activas,
-        pendingAlerts: alsArr.length, // ya deduplicado, no infla el conteo
+        pendingAlerts: alsArr.length,
         availability: devsArr.length ? Math.round((activas / devsArr.length) * 100) : 0,
         mttr: null,
         mtbf: null,
@@ -113,9 +111,8 @@ const Dashboard = () => {
           activeDevices: k.activeDevices ?? fallback.activeDevices,
           pendingAlerts: k.pendingAlerts ?? fallback.pendingAlerts,
           availability: k.availability ?? fallback.availability,
-          // Estos dos deben venir de indusync.vw_kpis_mantenimiento en el
-          // backend. Si el endpoint todavía no los expone, quedan en null
-          // y la tarjeta lo muestra como "sin datos" en vez de inventar un cero.
+          // Vienen de indusync.vw_kpis_mantenimiento vía analytics.
+          // Si el endpoint no los expone, quedan null y la tarjeta dice "sin datos".
           mttr: k.mttr_horas ?? null,
           mtbf: k.mtbf_horas ?? null,
         });
@@ -181,8 +178,18 @@ const Dashboard = () => {
             <div className="kpi-icon morado">🛠️</div>
             <div>
               <p>MTTR promedio</p>
-              <h3>{kpis.mttr != null ? `${kpis.mttr.toFixed(1)} h` : '—'}</h3>
+              <h3>{kpis.mttr != null ? `${Number(kpis.mttr).toFixed(1)} h` : '—'}</h3>
               <small>{kpis.mttr != null ? 'correctivos cerrados' : 'sin datos suficientes'}</small>
+            </div>
+          </div>
+
+          {/* ===== NUEVA TARJETA: MTBF (coherente con Grafana y analytics) ===== */}
+          <div className="kpi-card">
+            <div className="kpi-icon morado">🔧</div>
+            <div>
+              <p>MTBF promedio</p>
+              <h3>{kpis.mtbf != null ? `${Number(kpis.mtbf).toFixed(0)} h` : '—'}</h3>
+              <small>{kpis.mtbf != null ? 'tiempo medio entre fallas' : 'sin datos suficientes'}</small>
             </div>
           </div>
         </section>

@@ -137,11 +137,11 @@
   TARJETAS DE KPIs (fila de 4 indicadores)
   Uso grid de 4 columnas iguales para que queden alineadas.
 ------------------------------------------------------------ */
+
 .kpis {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
   gap: 16px;
-  margin-bottom: 18px;
 }
 
 .kpi-card {
