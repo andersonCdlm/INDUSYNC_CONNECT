@@ -1,8 +1,8 @@
 /* ============================================================
   Dashboard.jsx — Componente del Panel de Control (INDUSYNC CONNECT)
   Autor: Luis Anderson Tique Pinto
-============================================================ */
-
+  ============================================================ */
+  
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
@@ -12,8 +12,6 @@ import './Dashboard.css';
 const API_MANAGE = 'http://localhost:3000';
 const API_ANALYTICS = 'http://localhost:8000';
 
-// Serie de ejemplo para la gráfica (mock de negocio declarado;
-// la telemetría real vive en Grafana por diseño de capas)
 const SERIE_PRODUCCION = [62, 64, 61, 66, 70, 68, 72];
 const SERIE_EFICIENCIA = [78, 80, 79, 82, 84, 86, 88];
 const DIAS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
@@ -25,7 +23,6 @@ const estadoClase = (estado = '') => {
   return 'pill inactivo';
 };
 
-// Calcula el tiempo transcurrido real a partir de una fecha ISO del backend.
 const timeAgo = (fechaISO) => {
   if (!fechaISO) return '—';
   const segundos = Math.floor((Date.now() - new Date(fechaISO).getTime()) / 1000);
@@ -36,8 +33,6 @@ const timeAgo = (fechaISO) => {
   return `hace ${Math.floor(segundos / 86400)} d`;
 };
 
-// Deja solo la alerta más reciente por dispositivo+tipo (respaldo frontend;
-// la dedupe real vive en el backend con ON CONFLICT DO NOTHING).
 const dedupeAlerts = (lista) => {
   const porClave = new Map();
   lista.forEach((a) => {
@@ -65,8 +60,6 @@ const Dashboard = () => {
     mttr: null,
     mtbf: null,
   });
-  // Re-render cada segundo para que timeAgo() se actualice solo,
-  // sin volver a pedir datos al backend.
   const [, setTick] = useState(0);
 
   useEffect(() => {
@@ -111,8 +104,6 @@ const Dashboard = () => {
           activeDevices: k.activeDevices ?? fallback.activeDevices,
           pendingAlerts: k.pendingAlerts ?? fallback.pendingAlerts,
           availability: k.availability ?? fallback.availability,
-          // Vienen de indusync.vw_kpis_mantenimiento vía analytics.
-          // Si el endpoint no los expone, quedan null y la tarjeta dice "sin datos".
           mttr: k.mttr_horas ?? null,
           mtbf: k.mtbf_horas ?? null,
         });
@@ -123,7 +114,7 @@ const Dashboard = () => {
     };
 
     cargar();
-    const iv = setInterval(cargar, 5000); // sincronización en tiempo real
+    const iv = setInterval(cargar, 5000);
     return () => clearInterval(iv);
   }, []);
 
@@ -182,8 +173,6 @@ const Dashboard = () => {
               <small>{kpis.mttr != null ? 'correctivos cerrados' : 'sin datos suficientes'}</small>
             </div>
           </div>
-
-          {/* ===== NUEVA TARJETA: MTBF (coherente con Grafana y analytics) ===== */}
           <div className="kpi-card">
             <div className="kpi-icon morado">🔧</div>
             <div>
@@ -230,7 +219,9 @@ const Dashboard = () => {
             </thead>
             <tbody>
               {devices.map(d => (
-                <tr key={d.id || d.id_maquina}>
+                <tr key={d.id || d.id_maquina}
+                    onClick={() => navigate(`/maquinas/${d.codigo || d.id}`)}
+                    style={{ cursor: 'pointer' }}>
                   <td><strong>{d.codigo || `M-${d.id || d.id_maquina}`}</strong></td>
                   <td>{d.nombre || d.name}{d.ubicacion ? ` · ${d.ubicacion}` : ''}</td>
                   <td><span className={estadoClase(d.estado || d.status)}>{String(d.estado || d.status || '—').toUpperCase()}</span></td>

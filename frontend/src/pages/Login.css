@@ -1,9 +1,148 @@
-/* Estilos del Login - INDUSYNC CONNECT */
+/* ============================================================
+  Login.css — estilos de la pantalla de acceso de INDUSYNC CONNECT
+  Usa exactamente las clases que ya genera Login.jsx:
+  login-page, login-illustration, login-container, login-form,
+  form-group, error-message
+  ============================================================ */
+
+.login-page {
+  min-height: 100vh;
+  display: flex;
+  font-family: 'Inter', system-ui, sans-serif;
+  background: #FFFFFF;
+}
+
+/* ---------- Panel de ilustración (izquierda) ---------- */
+.login-illustration {
+  display: none;
+  width: 50%;
+  background: #F1F5F9;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (min-width: 768px) {
+  .login-illustration {
+    display: flex;
+  }
+}
+
+.login-imagen {
+  width: 500%;
+  max-width: 380px;
+  height: auto;
+  object-fit: contain;
+}
+
+.login-linea-suelo { stroke: #CBD5E1; stroke-width: 2; stroke-dasharray: 10 8; }
+.login-cable { stroke: #CBD5E1; stroke-width: 2; }
+
+.login-panel-bg { fill: #E2E8F0; stroke: #CBD5E1; stroke-width: 2; }
+.login-pantalla { fill: #1E293B; }
+.login-barra-1 { fill: #93C5FD; }
+.login-barra-2 { fill: #60A5FA; }
+.login-barra-3 { fill: #3B82F6; }
+.login-barra-4 { fill: #1D4ED8; }
+.login-pulso { fill: #EFF6FF; opacity: 0.9; }
+.login-etiqueta { fill: #CBD5E1; }
+
+.login-servidor { fill: #CBD5E1; }
+.login-servidor-linea { fill: #94A3B8; }
+.login-led { fill: #2563EB; }
+
+.login-sombra { fill: #E2E8F0; }
+.login-sensor { fill: #93C5FD; }
+.login-sensor-ojo { fill: #2563EB; }
+
+.login-onda-bg { fill: #DBEAFE; }
+.login-onda { stroke: #2563EB; stroke-width: 3; fill: none; }
+
+/* ---------- Panel de formulario (derecha) ---------- */
 .login-container {
+  flex: 1;
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 100vh;
-  background: #0f172a;
-  color: #e2e8f0;
+  padding: 4rem 2rem;
+}
+
+.login-form {
+  width: 100%;
+  max-width: 360px;
+}
+
+.login-form h2 {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: #0F172A;
+  margin: 0 0 6px;
+}
+
+.login-subtitulo {
+  font-size: 13px;
+  color: #64748B;
+  line-height: 1.5;
+  margin: 0 0 28px;
+}
+
+.form-group {
+  margin-bottom: 16px;
+}
+
+.form-group label {
+  display: block;
+  font-size: 12px;
+  color: #64748B;
+  margin-bottom: 6px;
+}
+
+.form-group input {
+  width: 100%;
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 6px;
+  padding: 10px 12px;
+  font-size: 14px;
+  color: #0F172A;
+  outline: none;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.form-group input:focus {
+  border-color: #2563EB;
+  background: #FFFFFF;
+}
+
+.error-message {
+  background: #FEF2F2;
+  border: 1px solid #FCA5A5;
+  color: #DC2626;
+  font-size: 13px;
+  border-radius: 6px;
+  padding: 8px 12px;
+  margin-bottom: 16px;
+}
+
+.login-form button[type='submit'] {
+  width: 100%;
+  background: #2563EB;
+  color: #FFFFFF;
+  border: none;
+  border-radius: 6px;
+  padding: 11px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s;
+  margin-top: 4px;
+}
+
+.login-form button[type='submit']:hover:not(:disabled) {
+  background: #1D4ED8;
+}
+
+.login-form button[type='submit']:disabled {
+  opacity: 0.6;
+  cursor: default;
 }

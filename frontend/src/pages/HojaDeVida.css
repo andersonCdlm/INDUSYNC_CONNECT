@@ -1,0 +1,53 @@
+/* ============================================================
+  HojaDeVida.css — Estilos del Asset Profile (hoja de vida)
+  Autor: Luis Anderson Tique Pinto
+  ============================================================ */
+
+/* Contenedor principal de la página */
+.hv-contenido {
+  padding: 24px;
+}
+
+/* ---------- Encabezado tipo Asset Profile ---------- */
+.hv-encabezado {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  padding: 20px;
+}
+
+.hv-icono {
+  font-size: 56px;
+  line-height: 1;
+}
+
+.hv-datos {
+  flex: 1;
+}
+
+.hv-titulo {
+  margin: 0;
+}
+
+.hv-subtitulo {
+  margin: 4px 0;
+  color: var(--txt-suave, #888);
+}
+
+/* ---------- Separación entre secciones ---------- */
+.hv-seccion {
+  margin-top: 16px;
+}
+
+/* KPI con valor compacto (última conexión) */
+.hv-kpi-compacto h3 {
+  font-size: 18px;
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 720px) {
+  .hv-encabezado {
+    flex-direction: column;
+    text-align: center;
+  }
+}

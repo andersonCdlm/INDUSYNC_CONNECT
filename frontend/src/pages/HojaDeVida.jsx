@@ -1,0 +1,142 @@
+/* ============================================================
+  HojaDeVida.jsx — Asset Profile real de cada máquina
+  Autor: Luis Anderson Tique Pinto
+  ============================================================ */
+import React, { useState, useEffect } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import axios from 'axios';
+import './Dashboard.css';   // reutiliza kpis, tarjetas y tablas
+import './HojaDeVida.css';  // estilos propios de esta página
+
+const API_MANAGE = 'http://localhost:3000';
+
+const timeAgo = (fechaISO) => {
+  if (!fechaISO) return '—';
+  const s = Math.floor((Date.now() - new Date(fechaISO).getTime()) / 1000);
+  if (s < 0) return 'hace instantes';
+  if (s < 60) return `hace ${s} s`;
+  if (s < 3600) return `hace ${Math.floor(s / 60)} min`;
+  if (s < 86400) return `hace ${Math.floor(s / 3600)} h`;
+  return `hace ${Math.floor(s / 86400)} d`;
+};
+
+const HojaDeVida = () => {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const [data, setData] = useState(null);
+
+  useEffect(() => {
+    const token = localStorage.getItem('token');
+    axios.get(`${API_MANAGE}/api/devices/${id}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then((r) => setData(r.data.data))
+      .catch(() => setData(null));
+  }, [id]);
+
+  if (!data) return <div className="cargando">Cargando hoja de vida…</div>;
+
+  const { equipo, kpis, mantenimientos, alertas } = data;
+
+  return (
+    <div className="dash">
+      <main className="content hv-contenido">
+
+        {/* ===== ENCABEZADO tipo Asset Profile ===== */}
+        <div className="card hv-encabezado">
+          <div className="hv-icono">🚛</div>
+          <div className="hv-datos">
+            <h2 className="hv-titulo">{equipo.nombre}</h2>
+            <p className="hv-subtitulo">{equipo.codigo} · {equipo.ubicacion}</p>
+            <span className={String(equipo.estado).toUpperCase().includes('ACTIV') ? 'pill activo' : 'pill inactivo'}>
+              {String(equipo.estado || '—').toUpperCase()}
+            </span>
+          </div>
+          <button className="btn-logout" onClick={() => navigate('/dashboard')}>← Volver</button>
+        </div>
+
+        {/* ===== KPIs DE CONFIABILIDAD DE ESTA MÁQUINA ===== */}
+        <section className="kpis hv-seccion">
+          <div className="kpi-card"><div className="kpi-icon morado">🔧</div><div>
+            <p>MTBF</p>
+            <h3>{kpis?.mtbf_horas != null ? `${Number(kpis.mtbf_horas).toFixed(0)} h` : '—'}</h3>
+            <small>tiempo medio entre fallas</small></div></div>
+          <div className="kpi-card"><div className="kpi-icon morado">🛠️</div><div>
+            <p>MTTR</p>
+            <h3>{kpis?.mttr_horas != null ? `${Number(kpis.mttr_horas).toFixed(1)} h` : '—'}</h3>
+            <small>tiempo medio de reparación</small></div></div>
+          <div className="kpi-card"><div className="kpi-icon verde">⚙️</div><div>
+            <p>Disponibilidad 90d</p>
+            <h3>{kpis?.disponibilidad_90d != null ? `${kpis.disponibilidad_90d}%` : '—'}</h3>
+            <small>ventana móvil</small></div></div>
+          <div className="kpi-card"><div className="kpi-icon naranja">📋</div><div>
+            <p>OTs abiertas</p>
+            <h3>{kpis?.ot_abiertas ?? 0}</h3>
+            <small>órdenes de trabajo</small></div></div>
+        </section>
+
+        {/* ===== ÚLTIMA LECTURA REAL (telemetría en vivo) ===== */}
+        <section className="kpis hv-seccion">
+          <div className="kpi-card"><div className="kpi-icon azul">🌡️</div><div>
+            <p>Temperatura</p>
+            <h3>{equipo.temperatura != null ? `${equipo.temperatura}°C` : '--'}</h3>
+            <small>{timeAgo(equipo.ultima_lectura)}</small></div></div>
+          <div className="kpi-card"><div className="kpi-icon azul">🔵</div><div>
+            <p>Presión</p>
+            <h3>{equipo.presion != null ? `${equipo.presion} Bar` : '--'}</h3>
+            <small>{timeAgo(equipo.ultima_lectura)}</small></div></div>
+          <div className="kpi-card"><div className="kpi-icon azul">📳</div><div>
+            <p>Vibración</p>
+            <h3>{equipo.vibracion != null ? `${equipo.vibracion} g` : '--'}</h3>
+            <small>{timeAgo(equipo.ultima_lectura)}</small></div></div>
+          <div className="kpi-card hv-kpi-compacto"><div className="kpi-icon verde">📡</div><div>
+            <p>Última conexión</p>
+            <h3>{timeAgo(equipo.ultima_conexion)}</h3>
+            <small>instalada: {equipo.fecha_instalacion ? new Date(equipo.fecha_instalacion).toLocaleDateString() : '—'}</small></div></div>
+        </section>
+
+        {/* ===== HISTORIAL DE MANTENIMIENTOS ===== */}
+        <section className="card tabla-card hv-seccion">
+          <div className="card-head"><h4>Historial de Mantenimientos</h4><span className="chip">últimos 10</span></div>
+          <table className="tabla">
+            <thead><tr><th>Tipo</th><th>Estado</th><th>Fecha</th><th>Descripción</th></tr></thead>
+            <tbody>
+              {mantenimientos.map((m, i) => (
+                <tr key={i}>
+                  <td>{m.tipo || m.tipo_mantenimiento || '—'}</td>
+                  <td>{m.estado || '—'}</td>
+                  <td>{m.fecha_inicio ? new Date(m.fecha_inicio).toLocaleDateString() : '—'}</td>
+                  <td>{m.descripcion || m.detalle || '—'}</td>
+                </tr>
+              ))}
+              {!mantenimientos.length && <tr><td colSpan="4">Sin mantenimientos registrados</td></tr>}
+            </tbody>
+          </table>
+        </section>
+
+        {/* ===== HISTORIAL DE ALERTAS ===== */}
+        <section className="card tabla-card hv-seccion">
+          <div className="card-head"><h4>Historial de Alertas</h4><span className="chip">últimas 10</span></div>
+          <table className="tabla">
+            <thead><tr><th>Tipo</th><th>Valor</th><th>Severidad</th><th>Descripción</th><th>Cuándo</th></tr></thead>
+            <tbody>
+              {alertas.map((a, i) => (
+                <tr key={i}>
+                  <td>{a.tipo_alerta || a.tipo || '—'}</td>
+                  <td>{a.valor_lectura ?? '—'}</td>
+                  <td>{a.severidad || '—'}</td>
+                  <td>{a.descripcion || '—'}</td>
+                  <td>{timeAgo(a.fecha || a.timestamp_alerta)}</td>
+                </tr>
+              ))}
+              {!alertas.length && <tr><td colSpan="5">Sin alertas registradas</td></tr>}
+            </tbody>
+          </table>
+        </section>
+
+      </main>
+    </div>
+  );
+};
+
+export default HojaDeVida;
