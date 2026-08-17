@@ -1,6 +1,11 @@
 /* ============================================================
   HojaDeVida.jsx — Asset Profile real de cada máquina
   Autor: Luis Anderson Tique Pinto
+  
+  Esta página muestra el perfil completo de un activo industrial:
+  KPIs de confiabilidad (MTBF/MTTR/Disponibilidad), telemetría en vivo
+  e historiales de mantenimientos y alertas. Todo alimentado por un solo
+  endpoint que une ficha del equipo + vistas SQL de verdad operacional.
   ============================================================ */
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
@@ -10,6 +15,7 @@ import './HojaDeVida.css';  // estilos propios de esta página
 
 const API_MANAGE = 'http://localhost:3000';
 
+// Calcula tiempo transcurrido desde una fecha ISO (para "hace X s/min/h")
 const timeAgo = (fechaISO) => {
   if (!fechaISO) return '—';
   const s = Math.floor((Date.now() - new Date(fechaISO).getTime()) / 1000);
@@ -21,10 +27,11 @@ const timeAgo = (fechaISO) => {
 };
 
 const HojaDeVida = () => {
-  const { id } = useParams();
+  const { id } = useParams();           // id del equipo desde la URL
   const navigate = useNavigate();
   const [data, setData] = useState(null);
 
+  // Carga los datos del endpoint /api/devices/:id al montar o cambiar de equipo
   useEffect(() => {
     const token = localStorage.getItem('token');
     axios.get(`${API_MANAGE}/api/devices/${id}`, {
@@ -42,7 +49,7 @@ const HojaDeVida = () => {
     <div className="dash">
       <main className="content hv-contenido">
 
-        {/* ===== ENCABEZADO tipo Asset Profile ===== */}
+        {/* ===== ENCABEZADO: identidad del activo ===== */}
         <div className="card hv-encabezado">
           <div className="hv-icono">🚛</div>
           <div className="hv-datos">
@@ -55,47 +62,57 @@ const HojaDeVida = () => {
           <button className="btn-logout" onClick={() => navigate('/dashboard')}>← Volver</button>
         </div>
 
-        {/* ===== KPIs DE CONFIABILIDAD DE ESTA MÁQUINA ===== */}
+        {/* ===== KPIs DE CONFIABILIDAD (MTBF/MTTR/Disponibilidad/OTs) =====
+            Estos valores vienen de vw_kpis_mantenimiento filtrada por id_dispositivo.
+            Cada tarjeta muestra el valor con su unidad correcta y fallback a '—' si no hay datos. */}
         <section className="kpis hv-seccion">
           <div className="kpi-card"><div className="kpi-icon morado">🔧</div><div>
             <p>MTBF</p>
             <h3>{kpis?.mtbf_horas != null ? `${Number(kpis.mtbf_horas).toFixed(0)} h` : '—'}</h3>
             <small>tiempo medio entre fallas</small></div></div>
+          
           <div className="kpi-card"><div className="kpi-icon morado">🛠️</div><div>
             <p>MTTR</p>
             <h3>{kpis?.mttr_horas != null ? `${Number(kpis.mttr_horas).toFixed(1)} h` : '—'}</h3>
             <small>tiempo medio de reparación</small></div></div>
+          
           <div className="kpi-card"><div className="kpi-icon verde">⚙️</div><div>
             <p>Disponibilidad 90d</p>
-            <h3>{kpis?.disponibilidad_90d != null ? `${kpis.disponibilidad_90d}%` : '—'}</h3>
+            <h3>{kpis?.disponibilidad_90d != null ? `${Number(kpis.disponibilidad_90d).toFixed(1)}%` : '—'}</h3>
             <small>ventana móvil</small></div></div>
+          
           <div className="kpi-card"><div className="kpi-icon naranja">📋</div><div>
             <p>OTs abiertas</p>
             <h3>{kpis?.ot_abiertas ?? 0}</h3>
             <small>órdenes de trabajo</small></div></div>
         </section>
 
-        {/* ===== ÚLTIMA LECTURA REAL (telemetría en vivo) ===== */}
+        {/* ===== ÚLTIMA LECTURA REAL (telemetría en vivo desde vw_ultima_lectura) =====
+            Muestra los valores más recientes de cada sensor con tiempo relativo. */}
         <section className="kpis hv-seccion">
           <div className="kpi-card"><div className="kpi-icon azul">🌡️</div><div>
             <p>Temperatura</p>
             <h3>{equipo.temperatura != null ? `${equipo.temperatura}°C` : '--'}</h3>
             <small>{timeAgo(equipo.ultima_lectura)}</small></div></div>
+          
           <div className="kpi-card"><div className="kpi-icon azul">🔵</div><div>
             <p>Presión</p>
             <h3>{equipo.presion != null ? `${equipo.presion} Bar` : '--'}</h3>
             <small>{timeAgo(equipo.ultima_lectura)}</small></div></div>
+          
           <div className="kpi-card"><div className="kpi-icon azul">📳</div><div>
             <p>Vibración</p>
             <h3>{equipo.vibracion != null ? `${equipo.vibracion} g` : '--'}</h3>
             <small>{timeAgo(equipo.ultima_lectura)}</small></div></div>
+          
           <div className="kpi-card hv-kpi-compacto"><div className="kpi-icon verde">📡</div><div>
             <p>Última conexión</p>
             <h3>{timeAgo(equipo.ultima_conexion)}</h3>
             <small>instalada: {equipo.fecha_instalacion ? new Date(equipo.fecha_instalacion).toLocaleDateString() : '—'}</small></div></div>
         </section>
 
-        {/* ===== HISTORIAL DE MANTENIMIENTOS ===== */}
+        {/* ===== HISTORIAL DE MANTENIMIENTOS =====
+            Últimos 10 registros de la tabla mantenimientos para este equipo. */}
         <section className="card tabla-card hv-seccion">
           <div className="card-head"><h4>Historial de Mantenimientos</h4><span className="chip">últimos 10</span></div>
           <table className="tabla">
@@ -114,7 +131,8 @@ const HojaDeVida = () => {
           </table>
         </section>
 
-        {/* ===== HISTORIAL DE ALERTAS ===== */}
+        {/* ===== HISTORIAL DE ALERTAS =====
+            Últimas 10 alertas generadas para este equipo (abiertas y resueltas). */}
         <section className="card tabla-card hv-seccion">
           <div className="card-head"><h4>Historial de Alertas</h4><span className="chip">últimas 10</span></div>
           <table className="tabla">

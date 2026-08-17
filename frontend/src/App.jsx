@@ -1,5 +1,6 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import Home from './pages/Home';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import HojaDeVida from './pages/HojaDeVida';
@@ -12,6 +13,9 @@ function App() {
     <AuthProvider>
       <BrowserRouter>
         <Routes>
+          {/* Página pública: landing con Nosotros / Servicios / Ubicación */}
+          <Route path="/" element={<Home />} />
+
           <Route path="/login" element={<Login />} />
 
           <Route
@@ -33,8 +37,8 @@ function App() {
             }
           />
 
-          <Route path="/" element={<Navigate to="/dashboard" replace />} />
-          <Route path="*" element={<Navigate to="/dashboard" replace />} />
+          {/* Cualquier ruta desconocida vuelve al home público, no al dashboard */}
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>
     </AuthProvider>

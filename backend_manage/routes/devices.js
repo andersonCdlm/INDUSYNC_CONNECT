@@ -62,8 +62,14 @@ router.get('/:id', verifyToken, async (req, res) => {
 
     // 3) Historial de mantenimientos (últimos 10)
     const mantenimientos = await pool.query(
-      `SELECT * FROM indusync.mantenimientos
-      WHERE id_dispositivo = $1 LIMIT 10`,
+      `SELECT tipo_mantenimiento AS tipo,
+              estado,
+              COALESCE(fecha_cierre, fecha_apertura) AS fecha_inicio,
+              descripcion_trabajo AS descripcion
+      FROM indusync.mantenimientos
+      WHERE id_dispositivo = $1
+      ORDER BY fecha_apertura DESC
+      LIMIT 10`,
       [id]
     );
 

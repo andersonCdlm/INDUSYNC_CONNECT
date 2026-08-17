@@ -1,0 +1,197 @@
+/* ============================================================
+  Suscripciones.css — estilos del plan de suscripciones
+  Misma paleta azul/blanca de Login y Home
+  ============================================================ */
+
+.susc {
+  font-family: 'Inter', system-ui, sans-serif;
+  color: #0F172A;
+  background: #FFFFFF;
+  min-height: 100vh;
+  padding: 64px 24px;
+}
+
+.susc-head {
+  max-width: 600px;
+  margin: 0 auto 48px;
+  text-align: center;
+}
+
+.susc-eyebrow {
+  font-size: 12px;
+  font-weight: 600;
+  color: #2563EB;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin: 0 0 12px;
+}
+
+.susc-head h1 {
+  font-size: 32px;
+  font-weight: 700;
+  margin: 0 0 12px;
+}
+
+.susc-subtitulo {
+  font-size: 14px;
+  color: #64748B;
+  line-height: 1.6;
+  margin: 0;
+}
+
+/* ---------- Grid de planes ---------- */
+.susc-grid {
+  max-width: 1000px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+}
+
+.susc-card {
+  position: relative;
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 14px;
+  padding: 32px 26px;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.susc-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.08);
+}
+
+.susc-card-destacado {
+  background: #FFFFFF;
+  border: 2px solid #2563EB;
+  box-shadow: 0 12px 28px rgba(37, 99, 235, 0.12);
+}
+
+.susc-badge {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #2563EB;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 14px;
+  border-radius: 20px;
+  letter-spacing: 0.03em;
+}
+
+.susc-icono {
+  font-size: 32px;
+  margin-bottom: 16px;
+}
+
+.susc-nombre {
+  font-size: 19px;
+  font-weight: 700;
+  margin: 0 0 4px;
+}
+
+.susc-descripcion {
+  font-size: 13px;
+  color: #64748B;
+  margin: 0 0 22px;
+  min-height: 34px;
+}
+
+.susc-precio {
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+  margin-bottom: 4px;
+}
+.susc-moneda { font-size: 16px; font-weight: 600; color: #0F172A; }
+.susc-monto { font-size: 32px; font-weight: 700; color: #0F172A; }
+.susc-periodo { font-size: 13px; color: #64748B; margin-left: 4px; }
+
+.susc-maquinas {
+  font-size: 13px;
+  color: #475569;
+  margin: 0 0 24px;
+}
+
+.susc-lista {
+  list-style: none;
+  margin: 0 0 28px;
+  padding: 0;
+  flex: 1;
+}
+
+.susc-lista li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13.5px;
+  color: #334155;
+  padding: 7px 0;
+  border-top: 1px solid #E2E8F0;
+}
+.susc-lista li:first-child { border-top: none; }
+
+.susc-check {
+  color: #16A34A;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.susc-btn {
+  width: 100%;
+  border-radius: 8px;
+  padding: 11px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.susc-btn-primario {
+  background: #2563EB;
+  color: #fff;
+  border: none;
+}
+.susc-btn-primario:hover { background: #1D4ED8; }
+
+.susc-btn-secundario {
+  background: #fff;
+  color: #0F172A;
+  border: 1px solid #CBD5E1;
+}
+.susc-btn-secundario:hover { border-color: #2563EB; color: #2563EB; }
+
+/* ---------- Pie ---------- */
+.susc-pie {
+  max-width: 500px;
+  margin: 48px auto 0;
+  text-align: center;
+}
+.susc-pie p { font-size: 14px; color: #64748B; margin: 0 0 10px; }
+.susc-link {
+  display: inline-block;
+  font-size: 14px;
+  font-weight: 500;
+  color: #2563EB;
+}
+.susc-link:hover { text-decoration: underline; }
+
+.susc-volver {
+  display: block;
+  text-align: center;
+  margin: 32px auto 0;
+  font-size: 13px;
+  color: #94A3B8;
+  max-width: fit-content;
+}
+.susc-volver:hover { color: #2563EB; }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 860px) {
+  .susc-grid { grid-template-columns: 1fr; max-width: 380px; }
+}
