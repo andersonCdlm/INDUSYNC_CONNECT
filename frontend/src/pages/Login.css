@@ -1,24 +1,28 @@
 /* ============================================================
   Login.css — estilos de la pantalla de acceso de INDUSYNC CONNECT
-  Usa exactamente las clases que ya genera Login.jsx:
-  login-page, login-illustration, login-container, login-form,
-  form-group, error-message
-  ============================================================ */
+  Clases que usa Login.jsx:
+  login-page, login-illustration, login-imagen, titulo-container,
+  login-container, login-form, form-group, error-message
+   ============================================================ */
 
 .login-page {
   min-height: 100vh;
   display: flex;
   font-family: 'Inter', system-ui, sans-serif;
-  background: #FFFFFF;
+  background: #eeeff1;
 }
 
 /* ---------- Panel de ilustración (izquierda) ---------- */
 .login-illustration {
   display: none;
   width: 50%;
-  background: #F1F5F9;
+  background: linear-gradient(160deg, #0e1a2c 0%, #16273d 100%);
+  flex-direction: column;          /* ← imagen ARRIBA, título ABAJO */
   align-items: center;
   justify-content: center;
+  gap: 28px;
+  padding: 48px;
+  overflow: hidden;
 }
 
 @media (min-width: 768px) {
@@ -28,16 +32,49 @@
 }
 
 .login-imagen {
-  width: 500%;
-  max-width: 380px;
+  width: min(100%, 560px);         /* ← antes: 600px / max-width 480% */
+  max-width: 100%;
   height: auto;
   object-fit: contain;
+  border-radius: 14px;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.5);
 }
 
-.login-linea-suelo { stroke: #CBD5E1; stroke-width: 2; stroke-dasharray: 10 8; }
+/* ---------- Título corporativo (NUEVO: antes no tenía estilos) ---------- */
+.titulo-container {
+  text-align: center;
+}
+
+.titulo-container h1 {
+  margin: 0;
+  color: #f5f7fa;                  /* ← blanco sobre fondo oscuro */
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  line-height: 1.25;
+  text-transform: uppercase;
+}
+
+.titulo-container h1 + h1 {
+  margin-top: 4px;
+}
+
+/* Línea de acento corporativa bajo el título */
+.titulo-container::after {
+  content: '';
+  display: block;
+  width: 72px;
+  height: 3px;
+  margin: 16px auto 0;
+  background: #2f6fed;
+  border-radius: 2px;
+}
+
+/* ---------- Clases auxiliares del SVG ilustrativo (sin cambios) ---------- */
+.login-linea-suelo { stroke: #e9ecf0; stroke-width: 2; stroke-dasharray: 10 8; }
 .login-cable { stroke: #CBD5E1; stroke-width: 2; }
 
-.login-panel-bg { fill: #E2E8F0; stroke: #CBD5E1; stroke-width: 2; }
+.login-panel-bg { fill: #E2E8F0; stroke: #fdfcfc; stroke-width: 2; }
 .login-pantalla { fill: #1E293B; }
 .login-barra-1 { fill: #93C5FD; }
 .login-barra-2 { fill: #60A5FA; }
@@ -57,7 +94,7 @@
 .login-onda-bg { fill: #DBEAFE; }
 .login-onda { stroke: #2563EB; stroke-width: 3; fill: none; }
 
-/* ---------- Panel de formulario (derecha) ---------- */
+/* ---------- Panel de formulario (derecha) — SIN CAMBIOS ---------- */
 .login-container {
   flex: 1;
   display: flex;

@@ -40,6 +40,10 @@ const Login = () => {
     <div className="login-page">
       <div className="login-illustration">
         <img src="/imagen/prin.png" alt="INDUSYNC CONNECT" className="login-imagen" />
+      <div className="titulo-container">
+        <h1>SOLUCIONES INDUSYNC</h1>
+        <h1>S.A.S.</h1>
+      </div>
       </div>
 
       <div className="login-container">
