@@ -37,7 +37,7 @@ const Home = () => {
             en Bogotá.
           </p>
           <div className="home-hero-botones">
-            <Link to="/login" className="home-btn-primario">Plan de Suscripciones</Link>
+            <Link to="/suscripciones" className="home-btn-primario">Plan de Suscripciones</Link>
             <a href="#servicios" className="home-btn-secundario">Ver servicios</a>
           </div>
           <div className="home-hero-stats">
