@@ -1,12 +1,12 @@
 /* ============================================================
-  HojaDeVida.jsx — Asset Profile real de cada máquina
-  Autor: Luis Anderson Tique Pinto
-  
-  Esta página muestra el perfil completo de un activo industrial:
-  KPIs de confiabilidad (MTBF/MTTR/Disponibilidad), telemetría en vivo
-  e historiales de mantenimientos y alertas. Todo alimentado por un solo
-  endpoint que une ficha del equipo + vistas SQL de verdad operacional.
-  ============================================================ */
+   HojaDeVida.jsx — Asset Profile real de cada máquina
+   Autor: Luis Anderson Tique Pinto
+   
+   Esta página muestra el perfil completo de un activo industrial:
+   KPIs de confiabilidad (MTBF/MTTR/Disponibilidad), telemetría en vivo
+   e historiales de mantenimientos y alertas. Todo alimentado por un solo
+   endpoint que une ficha del equipo + vistas SQL de verdad operacional.
+   ============================================================ */
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
@@ -88,21 +88,22 @@ const HojaDeVida = () => {
         </section>
 
         {/* ===== ÚLTIMA LECTURA REAL (telemetría en vivo desde vw_ultima_lectura) =====
-            Muestra los valores más recientes de cada sensor con tiempo relativo. */}
+            Muestra los valores más recientes de cada sensor con tiempo relativo.
+            Los decimales se uniforman: 1 decimal para °C y g, 0 decimales para Bar. */}
         <section className="kpis hv-seccion">
           <div className="kpi-card"><div className="kpi-icon azul">🌡️</div><div>
             <p>Temperatura</p>
-            <h3>{equipo.temperatura != null ? `${equipo.temperatura}°C` : '--'}</h3>
+            <h3>{equipo.temperatura != null ? `${Number(equipo.temperatura).toFixed(1)}°C` : '--'}</h3>
             <small>{timeAgo(equipo.ultima_lectura)}</small></div></div>
           
           <div className="kpi-card"><div className="kpi-icon azul">🔵</div><div>
             <p>Presión</p>
-            <h3>{equipo.presion != null ? `${equipo.presion} Bar` : '--'}</h3>
+            <h3>{equipo.presion != null ? `${Number(equipo.presion).toFixed(0)} Bar` : '--'}</h3>
             <small>{timeAgo(equipo.ultima_lectura)}</small></div></div>
           
           <div className="kpi-card"><div className="kpi-icon azul">📳</div><div>
             <p>Vibración</p>
-            <h3>{equipo.vibracion != null ? `${equipo.vibracion} g` : '--'}</h3>
+            <h3>{equipo.vibracion != null ? `${Number(equipo.vibracion).toFixed(2)} g` : '--'}</h3>
             <small>{timeAgo(equipo.ultima_lectura)}</small></div></div>
           
           <div className="kpi-card hv-kpi-compacto"><div className="kpi-icon verde">📡</div><div>

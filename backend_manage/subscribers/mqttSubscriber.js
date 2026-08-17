@@ -75,7 +75,7 @@ async function procesarTelemetria(d, broadcast) {
   // sin esperar al siguiente polling de 5 segundos.
   if (typeof broadcast === 'function') broadcast({ evento: 'TELEMETRIA', id_dispositivo: id, ...d });
 
-  // ---------- AUTO-RESOLUCIÓN ----------
+  // ---------- AUTO-RESOLUCIÓN (punto 3 del documento de ajustes) ----------
   // Lógica inversa de la alerta: si el sensor VOLVIÓ a rango normal, cerramos
   // cualquier alerta abierta de ese tipo. Esto evita que "Alertas Activas"
   // crezca para siempre y le da sentido al ciclo falla→recuperación.
@@ -102,8 +102,11 @@ async function procesarTelemetria(d, broadcast) {
   if (d.alerta) {
     // El motivo viaja como texto ("[ALTA PRESION]", "[SOBRECALENTAMIENTO]"...).
     // Lo mapeamos a un tipo canónico para poder agrupar y resolver después.
+    // Se normaliza a MAYÚSCULAS para que la comparación de abajo y el índice
+    // parcial (id_dispositivo, tipo_alerta) sean consistentes sin importar
+    // el casing con que llegue el motivo desde el edge.
     const m = String(d.motivo || '').match(/PRESION|TEMPERATURA|SOBRECALENTAMIENTO|VIBRACION|CORRIENTE/i);
-    const tipoRaw = m ? m[0] : 'GENERAL';
+    const tipoRaw = m ? String(m[0]).toUpperCase() : 'GENERAL';
     // Unificamos: SOBRECALENTAMIENTO es una alerta de TEMPERATURA (así la
     // auto-resolución de arriba la cierra cuando la temperatura baja).
     const tipo = tipoRaw === 'SOBRECALENTAMIENTO' ? 'TEMPERATURA' : tipoRaw;
