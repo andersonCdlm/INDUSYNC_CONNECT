@@ -1,11 +1,11 @@
 /* ============================================================
-   SuperAdminDashboard.jsx — Panel del administrador de la plataforma
-   Solo visible para ADMIN_INDUSYNC (el dueño del SaaS, no un cliente).
+  SuperAdminDashboard.jsx — Panel del administrador de la plataforma
+  Solo visible para ADMIN_INDUSYNC (el dueño del SaaS, no un cliente).
 
-   Todo lo que ve esta pantalla viene de un solo endpoint real:
-   GET /api/admin/overview → empresas, MRR, facturación en riesgo,
-   flota global, máquinas mudas (anti-sabotaje), alertas críticas
-   y usuarios por empresa. Sin datos de adorno.
+  Todo lo que ve esta pantalla viene de un solo endpoint real:
+  GET /api/admin/overview → empresas, MRR, facturación en riesgo,
+  flota global, máquinas mudas (anti-sabotaje), alertas críticas
+  y usuarios por empresa. Sin datos de adorno.
    ============================================================ */
 import React, { useState, useEffect } from 'react';
 import './Dashboard.css';

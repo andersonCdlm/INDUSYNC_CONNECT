@@ -14,7 +14,7 @@ const Login = () => {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const handleSubmit = async (e) => {
+const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
     setLoading(true);
@@ -24,10 +24,20 @@ const Login = () => {
         email,
         password
       });
-      localStorage.setItem('token', response.data.data.token);
-      localStorage.setItem('user', JSON.stringify(response.data.data.user));
 
-      window.location.href = '/dashboard';
+      const { token, user } = response.data.data;
+      
+      // Guardamos credenciales en el navegador
+      localStorage.setItem('token', token);
+      localStorage.setItem('user', JSON.stringify(user));
+
+      // REDIRECCIÓN INTELIGENTE SEGÚN EL ROL:
+      if (user.role === 'ADMIN_INDUSYNC') {
+        window.location.href = '/super-admin'; // Dueño del SaaS -> Dashboard Global / Super-Admin
+      } else {
+        window.location.href = '/dashboard';   // ADMIN_EMPRESA y TECNICO -> Panel de Control de flota
+      }
+
     } catch (error) {
       setError(error.response?.data?.message || 'Credenciales incorrectas');
       console.error('Error de login:', error);

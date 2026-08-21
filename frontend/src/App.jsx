@@ -7,19 +7,19 @@ import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import HojaDeVida from './pages/HojaDeVida';
 
-// Importaciones dinámicas (lazy loading) - AHORA SIN EL CATCH CON HTML
-// Simplemente importa el archivo real. Si el archivo está bien hecho, cargará solo.
+// Importaciones dinámicas (lazy loading)
 const Inventario = lazy(() => import('./pages/Inventario'));
 const NuevaMaquina = lazy(() => import('./pages/NuevaMaquina'));
 const SuscripcionesAdmin = lazy(() => import('./pages/SuscripcionesAdmin'));
 const Umbrales = lazy(() => import('./pages/Umbrales'));
 const Usuarios = lazy(() => import('./pages/Usuarios'));
+const SuperadminDashboard = lazy(() => import('./pages/SuperadminDashboard'));
 
 import ProtectedRoute from './ProtectedRoute';
 import { AuthProvider } from './contexts/AuthContext';
 import './App.css';
 
-// Componente de carga (Sigue siendo útil mientras descarga el .js)
+// Componente de carga
 const LoadingFallback = () => (
   <div className="cargando" style={{ textAlign: 'center', padding: '50px' }}>
     <p>Cargando módulo...</p>
@@ -54,7 +54,6 @@ function App() {
             }
           />
 
-          {/* Las siguientes rutas ya usan el componente real de tu carpeta pages */}
           <Route
             path="/inventario"
             element={
@@ -105,6 +104,17 @@ function App() {
               <ProtectedRoute>
                 <Suspense fallback={<LoadingFallback />}>
                   <Usuarios />
+                </Suspense>
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/super-admin"
+            element={
+              <ProtectedRoute>
+                <Suspense fallback={<LoadingFallback />}>
+                  <SuperadminDashboard />
                 </Suspense>
               </ProtectedRoute>
             }
