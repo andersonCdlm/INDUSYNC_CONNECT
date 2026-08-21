@@ -1,13 +1,14 @@
 const express = require('express');
-const pool = require('../config/database');
-const { verifyToken } = require('../middleware/auth');
-
 const router = express.Router();
+const { verifyToken } = require('../middleware/auth');
+const attachTenantClient = require('../middleware/tenantContext');
+
+router.use(verifyToken, attachTenantClient);
 
 // GET /api/alerts - últimas alertas (pendientes primero)
-router.get('/', verifyToken, async (req, res) => {
+router.get('/', async (req, res) => {
   try {
-    const result = await pool.query(
+    const result = await req.db.query(
       `SELECT id_alerta AS id,
               tipo_alerta AS tipo,
               descripcion,
@@ -17,12 +18,12 @@ router.get('/', verifyToken, async (req, res) => {
               timestamp_alerta AS fecha
       FROM indusync.alertas
       ORDER BY resuelto ASC, timestamp_alerta DESC
-      LIMIT 8`
+      LIMIT 20`
     );
     res.json({ success: true, data: result.rows });
   } catch (error) {
-    console.error('Error listando alertas:', error);
-    res.status(500).json({ success: false, message: 'Error interno del servidor' });
+    console.error('Error al listar alertas:', error);
+    res.status(500).json({ success: false, message: 'Error al listar alertas' });
   }
 });
 

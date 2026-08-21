@@ -1,0 +1,28 @@
+/* SuperAdminDashboard.css — reutiliza .card, .kpi-card, .tabla, .pill, .chip
+   ya existentes en Dashboard.css; solo agrega lo específico de este panel. */
+
+.sa-contenido { padding: 24px; }
+
+.sa-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.sa-header h2 { margin: 0; font-size: 22px; }
+
+.sa-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.sa-bloque-empresa { margin-bottom: 16px; }
+.sa-bloque-empresa h5 { margin: 0 0 6px 0; font-size: 13px; color: #4a5568; }
+
+.sa-tabla-compacta td, .sa-tabla-compacta th { padding: 6px; font-size: 13px; }
+
+@media (max-width: 900px) {
+  .sa-grid-2 { grid-template-columns: 1fr; }
+}

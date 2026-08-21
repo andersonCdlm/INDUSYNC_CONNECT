@@ -1,15 +1,18 @@
+
+require('dotenv').config();
+
+//las librerías externas
 const express = require('express');
 const cors = require('cors');
-const dotenv = require('dotenv');
 const http = require('http');
 const { Server } = require('socket.io');
 
+//leerán las variables de entorno)
 const authRoutes = require('./routes/auth');
 const devicesRoutes = require('./routes/devices');
 const alertsRoutes = require('./routes/alerts');
-const { startMqttSubscriber } = require('./subscribers/mqttSubscriber'); // ← único consumidor
-
-dotenv.config();
+const { startMqttSubscriber } = require('./subscribers/mqttSubscriber');
+const mantenimientosRoutes = require('./routes/mantenimientos');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -30,6 +33,7 @@ app.use(express.urlencoded({ extended: true }));
 app.use('/api/auth', authRoutes);
 app.use('/api/devices', devicesRoutes);
 app.use('/api/alerts', alertsRoutes);
+app.use('/api', mantenimientosRoutes);
 
 app.get('/api/health', (req, res) => {
   res.json({

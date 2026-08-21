@@ -1,19 +1,18 @@
 /* ============================================================
-   HojaDeVida.jsx — Asset Profile real de cada máquina
-   Autor: Luis Anderson Tique Pinto
-   
-   Esta página muestra el perfil completo de un activo industrial:
-   KPIs de confiabilidad (MTBF/MTTR/Disponibilidad), telemetría en vivo
-   e historiales de mantenimientos y alertas. Todo alimentado por un solo
-   endpoint que une ficha del equipo + vistas SQL de verdad operacional.
-   ============================================================ */
+  HojaDeVida.jsx — Asset Profile real de cada máquina
+  Autor: Luis Anderson Tique Pinto
+  Esta página muestra el perfil completo de un activo industrial:
+  KPIs de confiabilidad (MTBF/MTTR/Disponibilidad), telemetría en vivo
+  e historiales de mantenimientos y alertas. Todo alimentado por un solo
+  endpoint que une ficha del equipo + vistas SQL de verdad operacional.
+  ============================================================ */
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import './Dashboard.css';   // reutiliza kpis, tarjetas y tablas
 import './HojaDeVida.css';  // estilos propios de esta página
 
-const API_MANAGE = 'http://localhost:3000';
+const API_MANAGE = import.meta.env.VITE_API_URL;
 
 // Calcula tiempo transcurrido desde una fecha ISO (para "hace X s/min/h")
 const timeAgo = (fechaISO) => {
@@ -30,16 +29,85 @@ const HojaDeVida = () => {
   const { id } = useParams();           // id del equipo desde la URL
   const navigate = useNavigate();
   const [data, setData] = useState(null);
+  
+  // Estados para el modal de Nueva OT
+  const [showModal, setShowModal] = useState(false);
+  const [formData, setFormData] = useState({
+    tipo_mantenimiento: 'CORRECTIVO',
+    tecnico_responsable: '',
+    descripcion_trabajo: ''
+  });
+  const [loading, setLoading] = useState(false);
 
   // Carga los datos del endpoint /api/devices/:id al montar o cambiar de equipo
   useEffect(() => {
+    cargarDatos();
+  }, [id]);
+  
+  // Función para recargar datos después de crear/avanzar OT
+  const cargarDatos = () => {
     const token = localStorage.getItem('token');
     axios.get(`${API_MANAGE}/api/devices/${id}`, {
       headers: { Authorization: `Bearer ${token}` },
     })
       .then((r) => setData(r.data.data))
-      .catch(() => setData(null));
-  }, [id]);
+      .catch((err) => {
+        console.error('Error cargando dispositivo:', err.response?.status, err.response?.data || err.message);
+        setData(null);
+      });
+  };
+
+  // Maneja cambios en el formulario
+  const handleInputChange = (e) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({ ...prev, [name]: value }));
+  };
+
+  // Crea una nueva OT
+  const handleCrearOT = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    
+    const token = localStorage.getItem('token');
+    try {
+      await axios.post(
+        `${API_MANAGE}/api/mantenimientos`,
+        {
+          id_dispositivo: parseInt(id.split('-')[1]), // Extrae el número del ID (ESP32-001 -> 1)
+          ...formData
+        },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      
+      // Cierra modal, limpia formulario y recarga datos
+      setShowModal(false);
+      setFormData({ tipo_mantenimiento: 'CORRECTIVO', tecnico_responsable: '', descripcion_trabajo: '' });
+      cargarDatos();
+    } catch (error) {
+      console.error('Error al crear OT:', error);
+      alert('Error al crear la orden de trabajo');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Avanza el estado de una OT
+  const handleAvanzarOT = async (otId) => {
+    if (!window.confirm('¿Avanzar el estado de esta orden de trabajo?')) return;
+    
+    const token = localStorage.getItem('token');
+    try {
+      await axios.patch(
+        `${API_MANAGE}/api/mantenimientos/${otId}/avanzar`,
+        {},
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      cargarDatos();
+    } catch (error) {
+      console.error('Error al avanzar OT:', error);
+      alert('Error al avanzar la orden de trabajo');
+    }
+  };
 
   if (!data) return <div className="cargando">Cargando hoja de vida…</div>;
 
@@ -55,7 +123,7 @@ const HojaDeVida = () => {
           <div className="hv-datos">
             <h2 className="hv-titulo">{equipo.nombre}</h2>
             <p className="hv-subtitulo">{equipo.codigo} · {equipo.ubicacion}</p>
-            <span className={String(equipo.estado).toUpperCase().includes('ACTIV') ? 'pill activo' : 'pill inactivo'}>
+          <span className={String(equipo.estado).toUpperCase().includes('ACTIV') ? 'pill activo' : 'pill inactivo'}>
               {String(equipo.estado || '—').toUpperCase()}
             </span>
           </div>
@@ -112,22 +180,60 @@ const HojaDeVida = () => {
             <small>instalada: {equipo.fecha_instalacion ? new Date(equipo.fecha_instalacion).toLocaleDateString() : '—'}</small></div></div>
         </section>
 
-        {/* ===== HISTORIAL DE MANTENIMIENTOS =====
-            Últimos 10 registros de la tabla mantenimientos para este equipo. */}
+        {/* ===== HISTORIAL DE MANTENIMIENTOS (OTs) =====
+            Últimos 10 registros de la tabla mantenimientos para este equipo.
+            Incluye botón para avanzar estado y botón para crear nueva OT. */}
         <section className="card tabla-card hv-seccion">
-          <div className="card-head"><h4>Historial de Mantenimientos</h4><span className="chip">últimos 10</span></div>
+          <div className="card-head">
+            <h4>Historial de Mantenimientos</h4>
+            <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+              <span className="chip">últimos 10</span>
+              <button 
+                className="btn-primary" 
+                onClick={() => setShowModal(true)}
+                style={{ padding: '6px 12px', fontSize: '13px' }}
+              >
+                + Nueva OT
+              </button>
+            </div>
+          </div>
           <table className="tabla">
-            <thead><tr><th>Tipo</th><th>Estado</th><th>Fecha</th><th>Descripción</th></tr></thead>
+            <thead>
+              <tr>
+                <th>Tipo</th>
+                <th>Estado</th>
+                <th>Fecha</th>
+                <th>Técnico</th>
+                <th>Descripción</th>
+                <th>Acción</th>
+              </tr>
+            </thead>
             <tbody>
               {mantenimientos.map((m, i) => (
                 <tr key={i}>
                   <td>{m.tipo || m.tipo_mantenimiento || '—'}</td>
-                  <td>{m.estado || '—'}</td>
+                  <td>
+                    <span className={`pill ${m.estado === 'CERRADA' ? 'inactivo' : m.estado === 'EN_PROGRESO' ? 'naranja' : 'activo'}`}>
+                      {m.estado || '—'}
+                    </span>
+                  </td>
                   <td>{m.fecha_inicio ? new Date(m.fecha_inicio).toLocaleDateString() : '—'}</td>
-                  <td>{m.descripcion || m.detalle || '—'}</td>
+                  <td>{m.tecnico_responsable || '—'}</td>
+                  <td>{m.descripcion || m.descripcion_trabajo || m.detalle || '—'}</td>
+                  <td>
+                    {m.estado !== 'CERRADA' && (
+                      <button 
+                        className="btn-primary"
+                        onClick={() => handleAvanzarOT(m.id_mantenimiento)}
+                        style={{ padding: '4px 8px', fontSize: '12px' }}
+                      >
+                        Avanzar →
+                      </button>
+                    )}
+                  </td>
                 </tr>
               ))}
-              {!mantenimientos.length && <tr><td colSpan="4">Sin mantenimientos registrados</td></tr>}
+              {!mantenimientos.length && <tr><td colSpan="6">Sin mantenimientos registrados</td></tr>}
             </tbody>
           </table>
         </section>
@@ -154,6 +260,66 @@ const HojaDeVida = () => {
         </section>
 
       </main>
+
+      {/* ===== MODAL: Nueva OT ===== */}
+      {showModal && (
+        <div className="modal-overlay" onClick={() => setShowModal(false)}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3>Crear Nueva Orden de Trabajo</h3>
+              <button className="btn-close" onClick={() => setShowModal(false)}>×</button>
+            </div>
+            <form onSubmit={handleCrearOT}>
+              <div className="form-group">
+                <label>Tipo de Mantenimiento</label>
+                <select 
+                  name="tipo_mantenimiento" 
+                  value={formData.tipo_mantenimiento}
+                  onChange={handleInputChange}
+                  required
+                >
+                  <option value="CORRECTIVO">Correctivo</option>
+                  <option value="PREVENTIVO">Preventivo</option>
+                  <option value="PREDICTIVO">Predictivo</option>
+                </select>
+              </div>
+              
+              <div className="form-group">
+                <label>Técnico Responsable</label>
+                <input 
+                  type="text"
+                  name="tecnico_responsable"
+                  value={formData.tecnico_responsable}
+                  onChange={handleInputChange}
+                  placeholder="Nombre del técnico"
+                  required
+                />
+              </div>
+              
+              <div className="form-group">
+                <label>Descripción del Trabajo</label>
+                <textarea 
+                  name="descripcion_trabajo"
+                  value={formData.descripcion_trabajo}
+                  onChange={handleInputChange}
+                  placeholder="Describa el trabajo a realizar..."
+                  rows="4"
+                  required
+                />
+              </div>
+              
+              <div className="modal-actions">
+                <button type="button" className="btn-secondary" onClick={() => setShowModal(false)}>
+                  Cancelar
+                </button>
+                <button type="submit" className="btn-primary" disabled={loading}>
+                  {loading ? 'Creando...' : 'Crear OT'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

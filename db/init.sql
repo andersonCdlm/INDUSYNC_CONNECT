@@ -586,7 +586,6 @@ INSERT INTO indusync.mantenimientos (id_dispositivo, tipo_mantenimiento, estado,
 ('ESP32-001', 'CORRECTIVO', 'CERRADA', 'Temperatura crítica en motor hidráulico', 'Camilo Rojas', NOW() - INTERVAL '120 hours', NOW() - INTERVAL '117 hours', 210000),
 ('ESP32-002', 'CORRECTIVO', 'EN_PROGRESO', 'Falla intermitente de conexión ESP32', 'Julián Torres', NOW() - INTERVAL '4 hours', NULL, NULL)
 ON CONFLICT DO NOTHING;
-
 -- Alertas (la CRÍTICA dispara el trigger y crea su OT correctiva automáticamente)
 INSERT INTO indusync.alertas (timestamp_alerta, id_dispositivo, tipo_alerta, valor_lectura, descripcion, severidad, resuelto) VALUES
 (NOW() - INTERVAL '55 minutes', 'ESP32-001', 'PRESION', 230, 'Umbral PRESION superado: 230', 'ALTA', TRUE),
@@ -609,6 +608,26 @@ INSERT INTO indusync.telemetria (timestamp_lectura, id_dispositivo, payload_raw)
 (NOW() - INTERVAL '1 minute', 'ESP32-002',
 '{"presion": 180, "corriente": 10.1, "temperatura": 78, "vibracion": 0.9, "alerta": false, "motivo": null, "nivel_riesgo": "BAJO", "porcentaje_riesgo": 11, "hist": false}')
 ON CONFLICT DO NOTHING;
+
+-- ============================================================================
+-- ALTERA LA TABLA 
+-- ============================================================================
+
+ALTER TABLE indusync.empresas                ENABLE ROW LEVEL SECURITY;
+ALTER TABLE indusync.empresas                FORCE  ROW LEVEL SECURITY;
+ALTER TABLE indusync.usuarios                FORCE  ROW LEVEL SECURITY;
+ALTER TABLE indusync.dispositivos            FORCE  ROW LEVEL SECURITY;
+ALTER TABLE indusync.repuestos               FORCE  ROW LEVEL SECURITY;
+ALTER TABLE indusync.suscripciones           FORCE  ROW LEVEL SECURITY;
+ALTER TABLE indusync.facturas                FORCE  ROW LEVEL SECURITY;
+ALTER TABLE indusync.especificaciones_maquina FORCE ROW LEVEL SECURITY;
+ALTER TABLE indusync.telemetria              FORCE  ROW LEVEL SECURITY;
+ALTER TABLE indusync.alertas                 FORCE  ROW LEVEL SECURITY;
+ALTER TABLE indusync.mantenimientos          FORCE  ROW LEVEL SECURITY;
+ALTER TABLE indusync.configuracion_umbrales  FORCE  ROW LEVEL SECURITY;
+ALTER TABLE indusync.movimientos_inventario  FORCE  ROW LEVEL SECURITY;
+
+
 
 -- ============================================================================
 -- 13. DOCUMENTACIÓN

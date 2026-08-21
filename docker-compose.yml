@@ -97,6 +97,8 @@ services:
       - MQTT_PORT=1883
       - PORT=3000
       - JWT_SECRET=indusync_connect_2026
+      - APP_DB_USER=${APP_DB_USER}
+      - APP_DB_PASSWORD=${APP_DB_PASSWORD}
     depends_on:
       postgres:
         condition: service_healthy
@@ -114,6 +116,9 @@ services:
     stop_grace_period: 10s 
     ports:
       - "5173:5173"
+    volumes:
+    - ./frontend:/app
+    - /app/node_modules
     environment:
       - VITE_API_ANALYTICS_URL=http://localhost:8000
       - VITE_API_MANAGE_URL=http://localhost:3000
