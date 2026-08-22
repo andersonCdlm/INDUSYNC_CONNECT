@@ -1,18 +1,19 @@
-
 require('dotenv').config();
 
-//las librerías externas
+// Las librerías externas
 const express = require('express');
 const cors = require('cors');
 const http = require('http');
 const { Server } = require('socket.io');
 
-//leerán las variables de entorno)
+// Rutas
 const authRoutes = require('./routes/auth');
 const devicesRoutes = require('./routes/devices');
 const alertsRoutes = require('./routes/alerts');
-const { startMqttSubscriber } = require('./subscribers/mqttSubscriber');
 const mantenimientosRoutes = require('./routes/mantenimientos');
+const adminRoutes = require('./routes/adminRoutes'); // <-- AGREGADO
+
+const { startMqttSubscriber } = require('./subscribers/mqttSubscriber');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -34,6 +35,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/devices', devicesRoutes);
 app.use('/api/alerts', alertsRoutes);
 app.use('/api', mantenimientosRoutes);
+app.use('/api/admin', adminRoutes); // <-- AGREGADO: Aquí se conecta el panel de Super Admin
 
 app.get('/api/health', (req, res) => {
   res.json({
@@ -44,7 +46,7 @@ app.get('/api/health', (req, res) => {
 });
 
 // ============================================================================
-// TIEMPO REAL — socket.io (único puente al frontend)
+// TIEMPO REAL — socket.io
 // ============================================================================
 const server = http.createServer(app);
 const io = new Server(server, {
@@ -60,9 +62,7 @@ io.on('connection', (socket) => {
 });
 
 // ============================================================================
-// SUSCRIPTOR MQTT IDEMPOTENTE (único consumidor de telemetría)
-//   - Inserta con ON CONFLICT DO NOTHING (absorbe duplicados QoS 1 y del buffer offline)
-//   - Emite eventos al frontend vía socket.io
+// SUSCRIPTOR MQTT IDEMPOTENTE
 // ============================================================================
 startMqttSubscriber((msg) => {
   if (msg.evento === 'TELEMETRIA') io.emit('telemetria', msg);

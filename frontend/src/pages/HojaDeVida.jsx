@@ -12,7 +12,8 @@ import axios from 'axios';
 import './Dashboard.css';   // reutiliza kpis, tarjetas y tablas
 import './HojaDeVida.css';  // estilos propios de esta página
 
-const API_MANAGE = import.meta.env.VITE_API_URL;
+const API_MANAGE = 'http://localhost:3000';
+const API_ANALYTICS = 'http://localhost:8000';
 
 // Calcula tiempo transcurrido desde una fecha ISO (para "hace X s/min/h")
 const timeAgo = (fechaISO) => {
@@ -73,7 +74,7 @@ const HojaDeVida = () => {
       await axios.post(
         `${API_MANAGE}/api/mantenimientos`,
         {
-          id_dispositivo: parseInt(id.split('-')[1]), // Extrae el número del ID (ESP32-001 -> 1)
+          id_dispositivo: id, // Envía el ID completo como string (ej: "ESP32-001")
           ...formData
         },
         { headers: { Authorization: `Bearer ${token}` } }

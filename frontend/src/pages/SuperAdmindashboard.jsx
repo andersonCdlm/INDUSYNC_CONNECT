@@ -9,9 +9,10 @@
    ============================================================ */
 import React, { useState, useEffect } from 'react';
 import './Dashboard.css';
-import './SuperAdminDashboard.css';
+import './SuperadminDashboard.css';
 
-const API_MANAGE = import.meta.env.VITE_API_URL;
+const API_MANAGE = 'http://localhost:3000';
+const API_ANALYTICS = 'http://localhost:8000';
 
 const timeAgo = (fechaISO) => {
   if (!fechaISO) return '—';

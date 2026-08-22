@@ -1,60 +1,54 @@
-// routes/mantenimientos.js
 const express = require('express');
 const router = express.Router();
-
+const { pool } = require('../config/database');
 const { verifyToken } = require('../middleware/auth');
-const attachTenantClient = require('../middleware/tenantContext');
 
-router.use(verifyToken, attachTenantClient);
-
-router.post('/mantenimientos', async (req, res) => {
+// Crear nueva OT
+router.post('/', verifyToken, async (req, res) => {
   try {
     const { id_dispositivo, tipo_mantenimiento, tecnico_responsable, descripcion_trabajo } = req.body;
-
-    const result = await req.db.query(
-      `INSERT INTO indusync.mantenimientos
-        (id_dispositivo, tipo_mantenimiento, tecnico_responsable, descripcion_trabajo, estado)
-      VALUES ($1, $2, $3, $4, 'ABIERTA')
+    
+    console.log('🔧 Creando OT:', { id_dispositivo, tipo_mantenimiento, tecnico_responsable });
+    
+    // id_dispositivo debe ser string (ej: "ESP32-001"), no número
+    const deviceId = String(id_dispositivo);
+    
+    const result = await pool.query(
+      `INSERT INTO indusync.mantenimientos 
+      (id_dispositivo, tipo_mantenimiento, tecnico_responsable, descripcion_trabajo, estado) 
+      VALUES ($1, $2, $3, $4, 'ABIERTA') 
        RETURNING *`,
-      [id_dispositivo, tipo_mantenimiento, tecnico_responsable, descripcion_trabajo]
+      [deviceId, tipo_mantenimiento, tecnico_responsable, descripcion_trabajo]
     );
-
+    
+    console.log('✅ OT creada:', result.rows[0].id_mantenimiento);
     res.json({ success: true, data: result.rows[0] });
   } catch (error) {
-    console.error('Error al crear mantenimiento:', error);
-    res.status(500).json({ success: false, message: 'Error interno del servidor' });
+    console.error('❌ Error creando OT:', error.message);
+    res.status(500).json({ success: false, message: error.message });
   }
 });
 
-router.patch('/mantenimientos/:id/avanzar', async (req, res) => {
+// Avanzar estado de OT
+router.patch('/:id/avanzar', verifyToken, async (req, res) => {
   try {
-    const actual = await req.db.query(
-      `SELECT estado FROM indusync.mantenimientos WHERE id_mantenimiento = $1`,
-      [req.params.id]
+    const { id } = req.params;
+    
+    await pool.query(
+      `UPDATE indusync.mantenimientos 
+      SET estado = CASE 
+        WHEN estado = 'ABIERTA' THEN 'EN_PROGRESO'
+        WHEN estado = 'EN_PROGRESO' THEN 'CERRADA'
+        ELSE estado
+      END
+      WHERE id_mantenimiento = $1`,
+      [id]
     );
-
-    if (actual.rows.length === 0) {
-      return res.status(404).json({ success: false, message: 'Mantenimiento no encontrado' });
-    }
-
-    const estadoActual = actual.rows[0].estado;
-
-    if (estadoActual === 'ABIERTA') {
-      await req.db.query(
-        `UPDATE indusync.mantenimientos SET estado = 'EN_PROGRESO' WHERE id_mantenimiento = $1`,
-        [req.params.id]
-      );
-    } else if (estadoActual === 'EN_PROGRESO') {
-      await req.db.query(
-        `UPDATE indusync.mantenimientos SET estado = 'CERRADA', fecha_cierre = NOW() WHERE id_mantenimiento = $1`,
-        [req.params.id]
-      );
-    }
-
+    
     res.json({ success: true });
   } catch (error) {
-    console.error('Error al avanzar mantenimiento:', error);
-    res.status(500).json({ success: false, message: 'Error interno del servidor' });
+    console.error('Error avanzando OT:', error.message);
+    res.status(500).json({ success: false, message: error.message });
   }
 });
 
