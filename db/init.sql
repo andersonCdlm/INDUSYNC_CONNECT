@@ -1,5 +1,5 @@
 -- ============================================================================
--- INDUSYNC CONNECT - ESQUEMA DE BASE DE DATOS (init.sql) — VERSIÓN 3 FINAL
+-- INDUSYNC CONNECT - ESQUEMA DE BASE DE DATOS (init.sql) — VERSIÓN 3.1 FINAL
 -- SOLUCIONES INDUSYNC S.A.S.
 --
 -- Cambios v3 (cierre de hallazgos de sustentación):
@@ -10,6 +10,18 @@
 --   5. Índices sobre todas las foráneas (PostgreSQL NO los crea solo).
 --   6. Vista vw_maquinas_mudas (alerta anti-sabotaje / desconexión).
 --   7. Seed completo: facturas, alertas, movimientos y telemetría histórica.
+--
+-- Cambios v3.1 (fix hallazgo: alertas/KPIs visibles entre empresas):
+--   8. security_invoker = true en TODAS las vistas del dashboard. Sin esto,
+--      cada vista se ejecutaba con los privilegios de su DUEÑO (postgres,
+--      que tiene BYPASSRLS por ser superusuario) en vez de los del rol que
+--      realmente consulta (indusync_app). Esto hacía que /api/kpis y
+--      /api/alerts en backend_analytics, y cualquier lectura vía vista en
+--      backend_manage, devolvieran datos de TODAS las empresas sin importar
+--      app.id_empresa / app.es_admin. Las TABLAS nunca tuvieron este problema
+--      (sus políticas RLS ya se aplicaban correctamente); solo las VIEW lo
+--      tenían. Requiere PostgreSQL 15+. No destructivo: no toca datos,
+--      políticas ni triggers existentes.
 --
 -- NOTA BACKEND: el suscriptor Node debe insertar alertas con
 --   ON CONFLICT DO NOTHING  (la deduplicación es un índice único parcial).
@@ -523,6 +535,44 @@ WITH CHECK (EXISTS (SELECT 1 FROM indusync.repuestos r
         WHERE r.id_repuesto = movimientos_inventario.id_repuesto AND indusync.tenant_ok(r.id_empresa)));
 
 -- ============================================================================
+-- 11.1 SECURITY INVOKER EN VISTAS (fix RLS-bypass en dashboard)
+--      Sin esto, las vistas se ejecutan con los privilegios del DUEÑO
+--      (postgres, que tiene BYPASSRLS por ser superusuario) en vez de los del
+--      rol que realmente consulta (indusync_app). Confirmado en producción:
+--
+--        SELECT c.relname AS vista, r.rolname AS dueño, r.rolbypassrls
+--        FROM pg_class c JOIN pg_roles r ON r.oid = c.relowner
+--        WHERE c.relkind = 'v' AND c.relnamespace = 'indusync'::regnamespace;
+--
+--        vista                    | dueño    | bypass_rls
+--       --------------------------+----------+-----------
+--        vw_mrr                   | postgres | t
+--        vw_ultima_lectura        | postgres | t
+--        vw_metricas_dispositivo  | postgres | t
+--        vw_alertas_pendientes    | postgres | t
+--        vw_kpis_mantenimiento    | postgres | t
+--        vw_maquinas_mudas        | postgres | t
+--
+--      Esto hacía que un usuario con app.id_empresa distinto (p. ej. un
+--      TECNICO con id_empresa = NULL, sin bypass admin) viera igualmente
+--      alertas y KPIs de máquinas de OTRAS empresas al consultar la vista,
+--      aunque la tabla base (indusync.alertas) sí filtraba correctamente
+--      cuando se consultaba de forma directa.
+--
+--      security_invoker = true obliga a que la vista se ejecute con los
+--      privilegios y el RLS de QUIEN CONSULTA (indusync_app + su
+--      app.id_empresa / app.es_admin de sesión), no los del dueño.
+--      Requiere PostgreSQL 15+. No destructivo: no borra datos, políticas
+--      ni triggers; solo cambia una propiedad de la vista.
+-- ============================================================================
+ALTER VIEW indusync.vw_ultima_lectura       SET (security_invoker = true);
+ALTER VIEW indusync.vw_metricas_dispositivo SET (security_invoker = true);
+ALTER VIEW indusync.vw_alertas_pendientes   SET (security_invoker = true);
+ALTER VIEW indusync.vw_mrr                  SET (security_invoker = true);
+ALTER VIEW indusync.vw_kpis_mantenimiento   SET (security_invoker = true);
+ALTER VIEW indusync.vw_maquinas_mudas       SET (security_invoker = true);
+
+-- ============================================================================
 -- 12. DATOS DE PRUEBA (los mockups del dashboard)
 -- ============================================================================
 INSERT INTO indusync.empresas (id_empresa, nombre_empresa, nit, direccion, telefono, email_contacto) VALUES
@@ -535,7 +585,7 @@ INSERT INTO indusync.usuarios (nombre_usuario, email, password_hash, id_rol, id_
 ('Luis Anderson Tique', 'luis@indusync.com.co', '$2b$12$dummyhash', 1, NULL),
 ('Marcela Duque', 'marcela@concretosdelnorte.com', '$2b$12$dummyhash', 2, 1),
 ('Camilo Rojas', 'camilo@indusync.com.co', '$2b$12$dummyhash', 3, NULL),
-('Pedro Salazar', 'pedro@bombeoindustrial.com', '$2b$12$dummyhash', 4, 2)
+('Pedro Salazar', 'pedro@bombeoindustrial.com', '$2b$10$yHtyS0QZl7AXTfKjs2r.SfFwxXx.CiCezaNNBcATDeGK60xOb6', 2, 2)
 ON CONFLICT DO NOTHING;
 
 INSERT INTO indusync.dispositivos (id_dispositivo, nombre_maquina, ubicacion_obra, id_empresa, garantia_hasta, ultima_conexion) VALUES
@@ -641,13 +691,20 @@ COMMENT ON TRIGGER trigger_ot_alerta_critica ON indusync.alertas IS 'Alerta CRÍ
 -- ============================================================================
 -- 14. VERIFICACIÓN
 -- ============================================================================
-SELECT '✅ INDUSYNC CONNECT v3 instalado correctamente' AS resultado;
+SELECT '✅ INDUSYNC CONNECT v3.1 instalado correctamente (fix security_invoker aplicado)' AS resultado;
 SELECT COUNT(*) AS tablas FROM pg_tables WHERE schemaname = 'indusync';
 SELECT COUNT(*) AS particiones_telemetria
 FROM pg_inherits WHERE inhparent = 'indusync.telemetria'::regclass;
 SELECT c.relname AS tabla_con_rls
 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
 WHERE n.nspname = 'indusync' AND c.relrowsecurity ORDER BY 1;
+-- Verificación específica del fix v3.1: todas deben salir en 't' (security_invoker activo)
+SELECT c.relname AS vista,
+    COALESCE((SELECT option_value FROM pg_options_to_table(c.reloptions)
+                WHERE option_name = 'security_invoker'), 'false') AS security_invoker
+FROM pg_class c
+WHERE c.relkind = 'v' AND c.relnamespace = 'indusync'::regnamespace
+ORDER BY 1;
 SELECT * FROM indusync.vw_kpis_mantenimiento;
 SELECT * FROM indusync.vw_maquinas_mudas;
 SELECT * FROM indusync.vw_mrr;

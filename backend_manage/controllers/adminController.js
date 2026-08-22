@@ -1,77 +1,45 @@
-const { pool } = require('../config/database');
-
 exports.getOverview = async (req, res) => {
   try {
-    console.log('🔍 Iniciando getOverview...');
-    
-    // 1. Empresas (SOLO columnas que SÍ existen: id_empresa, nombre_empresa, nit, direccion, telefono, email_contacto, fecha_registro, activo)
-    const empresasRes = await pool.query(`
-      SELECT id_empresa, nombre_empresa, nit, direccion, telefono, email_contacto, fecha_registro, activo
-      FROM indusync.empresas
-      ORDER BY nombre_empresa
+    const empresasRes = await req.db.query(`
+      SELECT e.id_empresa, e.nombre_empresa, e.nit, e.activo,
+            s.plan, s.estado AS estado_suscripcion, s.fecha_renovacion, s.precio_mensual
+      FROM indusync.empresas e
+      LEFT JOIN indusync.suscripciones s ON s.id_empresa = e.id_empresa AND s.estado = 'ACTIVA'
+      ORDER BY e.nombre_empresa
     `);
-    const empresas = empresasRes.rows;
-    console.log(`✅ Empresas cargadas: ${empresas.length}`);
 
-    // 2. MRR y ARPU (datos simulados por ahora, ya que no hay tabla de suscripciones/planes)
-    const mrrData = {
-      clientes_activos: empresas.filter(e => e.activo).length,
-      mrr: empresas.length * 500000, // Valor estimado
-      arpu: 500000
-    };
-    console.log(`💰 MRR: ${mrrData.mrr}, ARPU: ${mrrData.arpu}`);
+    const mrrRes = await req.db.query(`SELECT * FROM indusync.vw_mrr`);
 
-    // 3. Flota Global
-    const flotaRes = await pool.query(`
-      SELECT COUNT(*)::int as total
+    const flotaRes = await req.db.query(`
+      SELECT COUNT(*)::int AS total,
+            COUNT(*) FILTER (WHERE estado = 'ACTIVO')::int AS activos,
+            COUNT(*) FILTER (WHERE estado = 'MANTENIMIENTO')::int AS en_mantenimiento
       FROM indusync.dispositivos
     `);
-    const flota = flotaRes.rows[0] || { total: 0 };
-    console.log(` Flota total: ${flota.total}`);
 
-    // 4. Máquinas Mudas (> 30 min sin reportar)
-    const mudasRes = await pool.query(`
-      SELECT id_dispositivo, nombre_maquina, ubicacion_obra, ultima_conexion
-      FROM indusync.dispositivos
-      WHERE ultima_conexion < NOW() - INTERVAL '30 minutes'
-      ORDER BY ultima_conexion DESC
-      LIMIT 10
-    `);
-    const maquinasMudas = mudasRes.rows;
-    console.log(`🔇 Máquinas mudas: ${maquinasMudas.length}`);
+    const mudasRes = await req.db.query(`SELECT * FROM indusync.vw_maquinas_mudas`);
 
-    // 5. Alertas Críticas
-    const alertasRes = await pool.query(`
-      SELECT a.id_alerta, d.nombre_maquina, a.tipo_alerta, a.severidad, a.timestamp_alerta
-      FROM indusync.alertas a
-      JOIN indusync.dispositivos d ON a.id_dispositivo = d.id_dispositivo
-      WHERE a.severidad IN ('CRITICA', 'ALTA')
-      ORDER BY a.timestamp_alerta DESC
-      LIMIT 10
-    `);
-    const alertasCriticas = alertasRes.rows;
-    console.log(` Alertas críticas: ${alertasCriticas.length}`);
+    const alertasRes = await req.db.query(
+      `SELECT * FROM indusync.vw_alertas_pendientes WHERE severidad IN ('CRITICA','ALTA') LIMIT 10`
+    );
 
-    // 6. Usuarios por Empresa
-    const usuariosRes = await pool.query(`
-      SELECT e.nombre_empresa as empresa, r.nombre_rol, COUNT(u.id_usuario)::int as total
+    const usuariosRes = await req.db.query(`
+      SELECT COALESCE(e.nombre_empresa, 'SOLUCIONES INDUSYNC S.A.S.') AS empresa,
+            r.nombre_rol, COUNT(u.id_usuario)::int AS total
       FROM indusync.usuarios u
-      JOIN indusync.empresas e ON u.id_empresa = e.id_empresa
+      LEFT JOIN indusync.empresas e ON u.id_empresa = e.id_empresa
       JOIN indusync.roles r ON u.id_rol = r.id_rol
-      GROUP BY e.nombre_empresa, r.nombre_rol
-      ORDER BY e.nombre_empresa, r.nombre_rol
+      GROUP BY empresa, r.nombre_rol ORDER BY empresa, r.nombre_rol
     `);
-    const usuarios = usuariosRes.rows;
-    console.log(`👥 Usuarios: ${usuarios.length}`);
 
-    // 7. Facturación en Riesgo (tabla puede no existir)
     let facturacionRiesgo = [];
     try {
-      const factRes = await pool.query(`
-        SELECT id_factura, nombre_empresa, monto, estado, fecha
-        FROM indusync.facturas
-        WHERE estado IN ('PENDIENTE', 'VENCIDA', 'FALLIDA')
-        ORDER BY fecha DESC
+      const factRes = await req.db.query(`
+        SELECT f.id_factura, e.nombre_empresa, f.monto, f.metodo_pago, f.estado, f.fecha
+        FROM indusync.facturas f
+        JOIN indusync.empresas e ON e.id_empresa = f.id_empresa
+        WHERE f.estado IN ('PENDIENTE', 'FALLIDA')
+        ORDER BY f.fecha DESC
       `);
       facturacionRiesgo = factRes.rows;
     } catch (e) {
@@ -81,19 +49,17 @@ exports.getOverview = async (req, res) => {
     res.json({
       success: true,
       data: {
-        empresas,
-        mrr: mrrData,
+        empresas: empresasRes.rows,
+        mrr: mrrRes.rows[0] || {},
         facturacionRiesgo,
-        flota,
-        maquinasMudas,
-        alertasCriticas,
-        usuarios
+        flota: flotaRes.rows[0],
+        maquinasMudas: mudasRes.rows,
+        alertasCriticas: alertasRes.rows,
+        usuarios: usuariosRes.rows
       }
     });
-    
   } catch (error) {
     console.error('💥 ERROR EN GETOVERVIEW:', error.message);
-    console.error('Stack:', error.stack);
-    res.status(500).json({ success: false, message: error.message });
+    res.status(500).json({ success: false, message: 'Error interno del servidor' });
   }
 };
