@@ -1,12 +1,16 @@
 /* ============================================================
   Dashboard.jsx — Componente del Panel de Control (INDUSYNC CONNECT)
   Autor: Luis Anderson Tique Pinto
+  Rediseño visual: dona de disponibilidad, gauge de salud de flota,
+  tarjetas con icono circular de color — inspirado en dashboards SaaS
+  modernos, manteniendo SVG puro (sin nuevas dependencias).
   ============================================================ */
-  
+
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { useAuth } from '../hooks/useAuth';
+import Header from '../components/Header';
 import './Dashboard.css';
 
 const API_MANAGE = 'http://localhost:3000';
@@ -44,6 +48,47 @@ const dedupeAlerts = (lista) => {
     }
   });
   return Array.from(porClave.values()).sort((a, b) => b._fecha - a._fecha);
+};
+
+/* ---------- Dona (ring chart) de disponibilidad, en SVG puro ---------- */
+const DonutDisponibilidad = ({ valor = 0 }) => {
+  const r = 68, c = 2 * Math.PI * r;
+  const pct = Math.max(0, Math.min(100, valor));
+  const offset = c - (pct / 100) * c;
+  const color = pct >= 95 ? 'var(--ok)' : pct >= 85 ? 'var(--warn)' : 'var(--danger)';
+  return (
+    <svg viewBox="0 0 180 180" className="donut">
+      <circle cx="90" cy="90" r={r} className="donut-track" />
+      <circle
+        cx="90" cy="90" r={r}
+        stroke={color} strokeWidth="14" fill="none" strokeLinecap="round"
+        strokeDasharray={c} strokeDashoffset={offset}
+        transform="rotate(-90 90 90)" className="donut-value"
+      />
+      <text x="90" y="84" textAnchor="middle" className="donut-num">{pct}%</text>
+      <text x="90" y="106" textAnchor="middle" className="donut-label">disponible</text>
+    </svg>
+  );
+};
+
+/* ---------- Gauge semicircular de salud general de la flota ---------- */
+const GaugeSalud = ({ valor = 0 }) => {
+  const pct = Math.max(0, Math.min(100, valor));
+  const angle = -90 + (pct / 100) * 180; // -90..90
+  const rad = (angle * Math.PI) / 180;
+  const cx = 90, cy = 90, len = 62;
+  const needleX = cx + len * Math.cos(rad);
+  const needleY = cy + len * Math.sin(rad);
+  return (
+    <svg viewBox="0 0 180 110" className="gauge">
+      <path d="M 20 90 A 70 70 0 0 1 160 90" className="gauge-track" />
+      <path d="M 20 90 A 70 70 0 0 1 160 90" className="gauge-fill"
+        style={{ strokeDasharray: `${(pct / 100) * 220} 220` }} />
+      <line x1={cx} y1={cy} x2={needleX} y2={needleY} className="gauge-needle" />
+      <circle cx={cx} cy={cy} r="5" className="gauge-pivot" />
+      <text x="90" y="100" textAnchor="middle" className="gauge-num">{pct}</text>
+    </svg>
+  );
 };
 
 const Dashboard = () => {
@@ -127,6 +172,11 @@ const Dashboard = () => {
 
   const puntos = serie => serie.map((v, i) => `${40 + i * 80},${200 - v * 1.8}`).join(' ');
 
+  // Salud de flota: promedio ponderado simple de disponibilidad y ausencia de alertas
+  const saludFlota = Math.max(0, Math.min(100, Math.round(
+    kpis.availability - (kpis.pendingAlerts * 4)
+  )));
+
   if (loading) return <div className="cargando">Cargando panel…</div>;
 
   return (
@@ -148,19 +198,16 @@ const Dashboard = () => {
         </div>
       </aside>
 
-      <main className="content">
-        <header className="topbar">
-          <div>
+      <div className="main-wrap">
+        <Header user={user} onLogout={handleLogout} />
+
+        <main className="content">
+          <div className="page-title">
             <h2>Panel de Control</h2>
             <p>Monitoreo y sincronización de activos industriales</p>
           </div>
-          <div className="topbar-right">
-            <span className="badge-sync">● Sincronización activa</span>
-            <span className="user-name">{user?.full_name || user?.nombre_usuario || 'Usuario'}</span>
-            <button className="btn-logout" onClick={handleLogout}>Cerrar Sesión</button>
-          </div>
-        </header>
 
+        {/* KPI cards estilo mockup: icono circular de color + cifra grande */}
         <section className="kpis">
           <div className="kpi-card"><div className="kpi-icon azul">🖥️</div><div><p>Equipos Conectados</p><h3>{kpis.totalDevices}</h3><small className="up">+{kpis.activeDevices} activos hoy</small></div></div>
           <div className="kpi-card"><div className="kpi-icon verde">⚙️</div><div><p>Disponibilidad de flota</p><h3>{kpis.availability}%</h3><small className="up">últimos 30 días</small></div></div>
@@ -183,7 +230,23 @@ const Dashboard = () => {
           </div>
         </section>
 
-        <section className="grid-2">
+        {/* Fila nueva: dona de disponibilidad + gauge de salud + línea productiva */}
+        <section className="grid-3">
+          <div className="card card-center">
+            <div className="card-head"><h4>Disponibilidad</h4><span className="chip">flota</span></div>
+            <DonutDisponibilidad valor={kpis.availability} />
+          </div>
+
+          <div className="card card-center">
+            <div className="card-head"><h4>Salud de la Flota</h4><span className="chip">índice</span></div>
+            <GaugeSalud valor={saludFlota} />
+            <div className="gauge-legend">
+              <span><i className="dot rojo" /> Crítico</span>
+              <span><i className="dot naranja" /> Atención</span>
+              <span><i className="dot verde" /> Óptimo</span>
+            </div>
+          </div>
+
           <div className="card">
             <div className="card-head"><h4>Rendimiento línea productiva</h4><span className="chip">últimos 7 días</span></div>
             <svg viewBox="0 0 560 220" className="chart">
@@ -197,7 +260,9 @@ const Dashboard = () => {
               <span><i className="dot naranja" /> Eficiencia (%)</span>
             </div>
           </div>
+        </section>
 
+        <section className="grid-2">
           <div className="card">
             <div className="card-head"><h4>Eventos Recientes</h4><span className="chip">tiempo real</span></div>
             <ul className="eventos">
@@ -208,6 +273,24 @@ const Dashboard = () => {
                 </li>
               ))}
             </ul>
+          </div>
+
+          <div className="card">
+            <div className="card-head"><h4>Estado de Equipos</h4><span className="chip">resumen</span></div>
+            <div className="mini-bars">
+              {devices.slice(0, 6).map((d) => {
+                const temp = d.temperatura != null ? Number(d.temperatura) : 0;
+                const pct = Math.max(4, Math.min(100, Math.round((temp / 130) * 100)));
+                const color = temp >= 90 ? 'rojo' : temp >= 60 ? 'naranja' : 'azul';
+                return (
+                  <div className="mini-bar-row" key={d.id || d.id_maquina}>
+                    <span className="mini-bar-label">{d.codigo || `M-${d.id}`}</span>
+                    <div className="mini-bar-track"><div className={`mini-bar-fill ${color}`} style={{ width: `${pct}%` }} /></div>
+                    <span className="mini-bar-value">{temp ? `${temp}°C` : '--'}</span>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </section>
 
@@ -232,7 +315,8 @@ const Dashboard = () => {
             </tbody>
           </table>
         </section>
-      </main>
+        </main>
+      </div>
     </div>
   );
 };

@@ -6,10 +6,15 @@
   GET /api/admin/overview → empresas, MRR, facturación en riesgo,
   flota global, máquinas mudas (anti-sabotaje), alertas críticas
   y usuarios por empresa. Sin datos de adorno.
+
+  AJUSTE: se agregó AdminNavBar (menú horizontal) para navegar
+  entre secciones sin scroll interminable. Cada pestaña corresponde
+  a una sección real que ya existía — no se inventó ninguna nueva.
    ============================================================ */
 import React, { useState, useEffect } from 'react';
 import './Dashboard.css';
 import './SuperadminDashboard.css';
+import AdminNavBar from '../components/Adminnavbar.jsx';
 
 const API_MANAGE = 'http://localhost:3000';
 const API_ANALYTICS = 'http://localhost:8000';
@@ -29,6 +34,7 @@ const formatoCOP = (valor) =>
 const SuperAdminDashboard = () => {
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
+  const [tab, setTab] = useState('resumen');
 
   useEffect(() => {
     const token = localStorage.getItem('token');
@@ -66,31 +72,46 @@ const SuperAdminDashboard = () => {
           <span className="pill activo">SOLUCIONES INDUSYNC S.A.S.</span>
         </div>
 
-        <section className="kpis hv-seccion">
-          <div className="kpi-card"><div className="kpi-icon verde">🏢</div><div>
-            <p>Clientes Activos</p>
-            <h3>{mrr.clientes_activos ?? 0}</h3>
-            <small>empresas con suscripción activa</small></div></div>
+        {/* Menú horizontal: cada botón lleva a una sección real del panel.
+            Los badges muestran cuántos ítems requieren atención en cada una. */}
+        <AdminNavBar
+          activeTab={tab}
+          onTabChange={setTab}
+          badges={{
+            facturacion: facturacionRiesgo.length,
+            flota: maquinasMudas.length,
+            alertas: alertasCriticas.length,
+          }}
+        />
 
-          <div className="kpi-card"><div className="kpi-icon morado">💰</div><div>
-            <p>MRR</p>
-            <h3>{formatoCOP(mrr.mrr)}</h3>
-            <small>ingreso mensual recurrente</small></div></div>
+        {/* ===== RESUMEN — los 4 KPIs globales ===== */}
+        {tab === 'resumen' && (
+          <section className="kpis hv-seccion">
+            <div className="kpi-card"><div className="kpi-icon verde">🏢</div><div>
+              <p>Clientes Activos</p>
+              <h3>{mrr.clientes_activos ?? 0}</h3>
+              <small>empresas con suscripción activa</small></div></div>
 
-          <div className="kpi-card"><div className="kpi-icon azul">📊</div><div>
-            <p>ARPU</p>
-            <h3>{formatoCOP(mrr.arpu)}</h3>
-            <small>ingreso promedio por cliente</small></div></div>
+            <div className="kpi-card"><div className="kpi-icon morado">💰</div><div>
+              <p>MRR</p>
+              <h3>{formatoCOP(mrr.mrr)}</h3>
+              <small>ingreso mensual recurrente</small></div></div>
 
-          <div className="kpi-card"><div className="kpi-icon naranja">🚛</div><div>
-            <p>Flota Global</p>
-            <h3>{flota.total ?? 0}</h3>
-            <small>{flota.activos ?? 0} activas · {flota.en_mantenimiento ?? 0} en mantenimiento</small></div></div>
-        </section>
+            <div className="kpi-card"><div className="kpi-icon azul">📊</div><div>
+              <p>ARPU</p>
+              <h3>{formatoCOP(mrr.arpu)}</h3>
+              <small>ingreso promedio por cliente</small></div></div>
 
-        <section className="sa-grid-2">
-          {/* ===== Empresas y suscripciones ===== */}
-          <div className="card tabla-card">
+            <div className="kpi-card"><div className="kpi-icon naranja">🚛</div><div>
+              <p>Flota Global</p>
+              <h3>{flota.total ?? 0}</h3>
+              <small>{flota.activos ?? 0} activas · {flota.en_mantenimiento ?? 0} en mantenimiento</small></div></div>
+          </section>
+        )}
+
+        {/* ===== SUSCRIPCIONES — empresas + su plan y estado ===== */}
+        {tab === 'suscripciones' && (
+          <div className="card tabla-card hv-seccion">
             <div className="card-head"><h4>Empresas y Suscripciones</h4></div>
             <table className="tabla">
               <thead>
@@ -113,9 +134,11 @@ const SuperAdminDashboard = () => {
               </tbody>
             </table>
           </div>
+        )}
 
-          {/* ===== Facturación en riesgo ===== */}
-          <div className="card tabla-card">
+        {/* ===== FACTURACIÓN EN RIESGO ===== */}
+        {tab === 'facturacion' && (
+          <div className="card tabla-card hv-seccion">
             <div className="card-head"><h4>Facturación en Riesgo</h4></div>
             <table className="tabla">
               <thead><tr><th>Empresa</th><th>Monto</th><th>Estado</th><th>Fecha</th></tr></thead>
@@ -134,11 +157,11 @@ const SuperAdminDashboard = () => {
               </tbody>
             </table>
           </div>
-        </section>
+        )}
 
-        <section className="sa-grid-2">
-          {/* ===== Máquinas mudas — anti-sabotaje ===== */}
-          <div className="card tabla-card">
+        {/* ===== FLOTA — máquinas mudas (anti-sabotaje) ===== */}
+        {tab === 'flota' && (
+          <div className="card tabla-card hv-seccion">
             <div className="card-head">
               <h4>Máquinas Silenciosas</h4>
               <span className="chip">+30 min sin reportar</span>
@@ -159,9 +182,11 @@ const SuperAdminDashboard = () => {
               </tbody>
             </table>
           </div>
+        )}
 
-          {/* ===== Alertas críticas globales ===== */}
-          <div className="card tabla-card">
+        {/* ===== ALERTAS CRÍTICAS GLOBALES ===== */}
+        {tab === 'alertas' && (
+          <div className="card tabla-card hv-seccion">
             <div className="card-head"><h4>Alertas Críticas (todas las empresas)</h4></div>
             <table className="tabla">
               <thead><tr><th>Equipo</th><th>Tipo</th><th>Severidad</th><th>Cuándo</th></tr></thead>
@@ -180,25 +205,27 @@ const SuperAdminDashboard = () => {
               </tbody>
             </table>
           </div>
-        </section>
+        )}
 
-        {/* ===== Usuarios por empresa ===== */}
-        <section className="card tabla-card hv-seccion">
-          <div className="card-head"><h4>Usuarios por Empresa</h4></div>
-          {Object.entries(usuariosPorEmpresa).map(([empresa, filas]) => (
-            <div key={empresa} className="sa-bloque-empresa">
-              <h5>{empresa}</h5>
-              <table className="tabla sa-tabla-compacta">
-                <thead><tr><th>Rol</th><th>Usuarios</th></tr></thead>
-                <tbody>
-                  {filas.map((f, i) => (
-                    <tr key={i}><td>{f.nombre_rol}</td><td>{f.total}</td></tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ))}
-        </section>
+        {/* ===== USUARIOS POR EMPRESA ===== */}
+        {tab === 'usuarios' && (
+          <section className="card tabla-card hv-seccion">
+            <div className="card-head"><h4>Usuarios por Empresa</h4></div>
+            {Object.entries(usuariosPorEmpresa).map(([empresa, filas]) => (
+              <div key={empresa} className="sa-bloque-empresa">
+                <h5>{empresa}</h5>
+                <table className="tabla sa-tabla-compacta">
+                  <thead><tr><th>Rol</th><th>Usuarios</th></tr></thead>
+                  <tbody>
+                    {filas.map((f, i) => (
+                      <tr key={i}><td>{f.nombre_rol}</td><td>{f.total}</td></tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ))}
+          </section>
+        )}
       </main>
     </div>
   );

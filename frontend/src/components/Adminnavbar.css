@@ -1,0 +1,65 @@
+/* ============================================================
+  AdminNavBar.css — Menú horizontal del Panel de Super-Admin
+  (INDUSYNC CONNECT)
+  Autor: Luis Anderson Tique Pinto
+  ============================================================ */
+
+.admin-navbar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--navy, #0f1b2d);
+  padding: 0 20px;
+  border-radius: 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin-bottom: 20px;
+}
+.admin-navbar::-webkit-scrollbar { display: none; }
+
+.admin-nav-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: transparent;
+  border: none;
+  color: #b8c2d4;
+  font-size: 13.5px;
+  font-weight: 500;
+  padding: 14px 16px;
+  cursor: pointer;
+  white-space: nowrap;
+  border-bottom: 3px solid transparent;
+  transition: color .15s ease, border-color .15s ease;
+}
+.admin-nav-btn:hover { color: #ffffff; }
+
+.admin-nav-btn.activo {
+  color: #ffffff;
+  border-bottom-color: var(--orange, #f26522);
+  font-weight: 600;
+}
+
+.admin-nav-icon { font-size: 15px; }
+
+.admin-nav-badge {
+  background: var(--orange, #f26522);
+  color: #ffffff;
+  font-size: 10.5px;
+  font-weight: 700;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: 2px;
+}
+
+/* Responsive: en pantallas angostas, los botones se comprimen
+   y el contenedor permite scroll horizontal (no se rompe el layout) */
+@media (max-width: 900px) {
+  .admin-nav-btn { padding: 12px 12px; font-size: 12.5px; }
+  .admin-nav-icon { font-size: 13px; }
+}

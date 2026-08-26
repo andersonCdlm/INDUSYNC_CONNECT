@@ -1,0 +1,45 @@
+/* ============================================================
+  Header.css — Estilos de la barra superior (INDUSYNC CONNECT)
+  Autor: Luis Anderson Tique Pinto
+  ============================================================ */
+
+.app-header {
+  background: var(--card, #ffffff);
+  border-bottom: 1px solid var(--border, #e6e9ee);
+  box-shadow: 0 1px 2px rgba(15, 27, 45, 0.05);
+  padding: 14px 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
+.header-left { display: flex; align-items: center; }
+.header-right { display: flex; align-items: center; gap: 14px; }
+
+.badge-sync {
+  color: var(--ok, #16a34a);
+  background: var(--ok-bg, #ecfdf3);
+  font-size: 12.5px;
+  font-weight: 500;
+  padding: 6px 12px;
+  border-radius: 20px;
+}
+.badge-sync.apagado {
+  color: var(--text-muted, #6b7688);
+  background: var(--bg, #f3f5f8);
+}
+
+.user-name { font-size: 13px; font-weight: 600; color: var(--text, #1a2433); }
+
+.btn-logout {
+  background: #fff;
+  border: 1px solid var(--border, #e6e9ee);
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.btn-logout:hover { border-color: #c8cfda; }
