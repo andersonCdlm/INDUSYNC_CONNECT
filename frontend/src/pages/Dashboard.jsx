@@ -1,12 +1,9 @@
 /* ============================================================
-  Dashboard.jsx — Componente del Panel de Control (INDUSYNC CONNECT)
+  Dashboard.jsx — Panel de Control NDUSYNC CONNECT
   Autor: Luis Anderson Tique Pinto
-  Rediseño visual: dona de disponibilidad, gauge de salud de flota,
-  tarjetas con icono circular de color — inspirado en dashboards SaaS
-  modernos, manteniendo SVG puro (sin nuevas dependencias).
   ============================================================ */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { useAuth } from '../hooks/useAuth';
@@ -22,9 +19,9 @@ const DIAS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
 
 const estadoClase = (estado = '') => {
   const e = String(estado).toUpperCase();
-  if (e.includes('ACTIV') || e.includes('ONLINE')) return 'pill activo';
-  if (e.includes('MANT')) return 'pill mantenimiento';
-  return 'pill inactivo';
+  if (e.includes('ACTIV') || e.includes('ONLINE')) return 'activo';
+  if (e.includes('MANT')) return 'mantenimiento';
+  return 'inactivo';
 };
 
 const timeAgo = (fechaISO) => {
@@ -50,46 +47,115 @@ const dedupeAlerts = (lista) => {
   return Array.from(porClave.values()).sort((a, b) => b._fecha - a._fecha);
 };
 
-/* ---------- Dona (ring chart) de disponibilidad, en SVG puro ---------- */
-const DonutDisponibilidad = ({ valor = 0 }) => {
+/* ---------- Dona Mejorada con Animación ---------- */
+const DonutDisponibilidad = ({ valor = 0, animar = false }) => {
   const r = 68, c = 2 * Math.PI * r;
   const pct = Math.max(0, Math.min(100, valor));
   const offset = c - (pct / 100) * c;
-  const color = pct >= 95 ? 'var(--ok)' : pct >= 85 ? 'var(--warn)' : 'var(--danger)';
+  const color = pct >= 95 ? '#10b981' : pct >= 85 ? '#f59e0b' : '#ef4444';
+  
   return (
-    <svg viewBox="0 0 180 180" className="donut">
-      <circle cx="90" cy="90" r={r} className="donut-track" />
-      <circle
-        cx="90" cy="90" r={r}
-        stroke={color} strokeWidth="14" fill="none" strokeLinecap="round"
-        strokeDasharray={c} strokeDashoffset={offset}
-        transform="rotate(-90 90 90)" className="donut-value"
-      />
-      <text x="90" y="84" textAnchor="middle" className="donut-num">{pct}%</text>
-      <text x="90" y="106" textAnchor="middle" className="donut-label">disponible</text>
-    </svg>
+    <div className="donut-container">
+      <svg viewBox="0 0 180 180" className="donut">
+        <defs>
+          <linearGradient id="gradDonut" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor={color} />
+            <stop offset="100%" stopColor={pct >= 95 ? '#34d399' : pct >= 85 ? '#fbbf24' : '#f87171'} />
+          </linearGradient>
+        </defs>
+        <circle cx="90" cy="90" r={r} className="donut-track" />
+        <circle
+          cx="90" cy="90" r={r}
+          stroke="url(#gradDonut)" strokeWidth="14" fill="none" strokeLinecap="round"
+          strokeDasharray={c} strokeDashoffset={animar ? offset : 0}
+          transform="rotate(-90 90 90)"
+          className="donut-value"
+          style={{ transition: 'stroke-dashoffset 1s ease-out' }}
+        />
+      </svg>
+      <div className="donut-center">
+        <span className="donut-num">{pct.toFixed(1)}%</span>
+        <span className="donut-label">disponible</span>
+      </div>
+    </div>
   );
 };
 
-/* ---------- Gauge semicircular de salud general de la flota ---------- */
-const GaugeSalud = ({ valor = 0 }) => {
+/* ---------- Gauge Mejorado ---------- */
+const GaugeSalud = ({ valor = 0, animar = false }) => {
   const pct = Math.max(0, Math.min(100, valor));
-  const angle = -90 + (pct / 100) * 180; // -90..90
+  const angle = -90 + (pct / 100) * 180;
   const rad = (angle * Math.PI) / 180;
   const cx = 90, cy = 90, len = 62;
   const needleX = cx + len * Math.cos(rad);
   const needleY = cy + len * Math.sin(rad);
+  
+  const getColor = () => {
+    if (pct >= 80) return '#10b981';
+    if (pct >= 50) return '#f59e0b';
+    return '#ef4444';
+  };
+
   return (
-    <svg viewBox="0 0 180 110" className="gauge">
-      <path d="M 20 90 A 70 70 0 0 1 160 90" className="gauge-track" />
-      <path d="M 20 90 A 70 70 0 0 1 160 90" className="gauge-fill"
-        style={{ strokeDasharray: `${(pct / 100) * 220} 220` }} />
-      <line x1={cx} y1={cy} x2={needleX} y2={needleY} className="gauge-needle" />
-      <circle cx={cx} cy={cy} r="5" className="gauge-pivot" />
-      <text x="90" y="100" textAnchor="middle" className="gauge-num">{pct}</text>
-    </svg>
+    <div className="gauge-container">
+      <svg viewBox="0 0 180 120" className="gauge">
+        <defs>
+          <linearGradient id="gradGauge" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="#ef4444" />
+            <stop offset="50%" stopColor="#f59e0b" />
+            <stop offset="100%" stopColor="#10b981" />
+          </linearGradient>
+        </defs>
+        <path d="M 20 90 A 70 70 0 0 1 160 90" className="gauge-track" />
+        <path d="M 20 90 A 70 70 0 0 1 160 90" className="gauge-fill"
+          style={{ 
+            stroke: getColor(),
+            strokeDasharray: `${(pct / 100) * 220} 220`,
+            transition: 'stroke-dasharray 1s ease-out'
+          }} 
+        />
+        <line 
+          x1={cx} y1={cy} x2={needleX} y2={needleY} 
+          className="gauge-needle"
+          style={{ 
+            transform: `rotate(${angle}deg)`,
+            transformOrigin: `${cx}px ${cy}px`,
+            transition: 'transform 1s ease-out'
+          }}
+        />
+        <circle cx={cx} cy={cy} r="6" className="gauge-pivot" />
+      </svg>
+      <div className="gauge-info">
+        <span className="gauge-num">{pct.toFixed(0)}</span>
+        <span className="gauge-label">índice de salud</span>
+      </div>
+      <div className="gauge-legend">
+        <span><span className="dot rojo"></span> Crítico</span>
+        <span><span className="dot naranja"></span> Atención</span>
+        <span><span className="dot verde"></span> Óptimo</span>
+      </div>
+    </div>
   );
 };
+
+/* ---------- Tarjeta KPI Mejorada ---------- */
+const KPICard = ({ icon, title, value, subtitle, trend, trendUp, color }) => (
+  <div className={`kpi-card kpi-${color}`}>
+    <div className={`kpi-icon kpi-icon-${color}`}>{icon}</div>
+    <div className="kpi-content">
+      <p className="kpi-title">{title}</p>
+      <h3 className="kpi-value">{value}</h3>
+      <div className="kpi-footer">
+        {trend && (
+          <span className={`kpi-trend ${trendUp ? 'up' : 'down'}`}>
+            {trendUp ? '↑' : '↓'} {trend}
+          </span>
+        )}
+        <small className="kpi-subtitle">{subtitle}</small>
+      </div>
+    </div>
+  </div>
+);
 
 const Dashboard = () => {
   const navigate = useNavigate();
@@ -105,11 +171,17 @@ const Dashboard = () => {
     mttr: null,
     mtbf: null,
   });
+  const [animarGraficos, setAnimarGraficos] = useState(false);
   const [, setTick] = useState(0);
 
   useEffect(() => {
     const reloj = setInterval(() => setTick((t) => t + 1), 1000);
     return () => clearInterval(reloj);
+  }, []);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setAnimarGraficos(true), 300);
+    return () => clearTimeout(timer);
   }, []);
 
   useEffect(() => {
@@ -172,12 +244,18 @@ const Dashboard = () => {
 
   const puntos = serie => serie.map((v, i) => `${40 + i * 80},${200 - v * 1.8}`).join(' ');
 
-  // Salud de flota: promedio ponderado simple de disponibilidad y ausencia de alertas
-  const saludFlota = Math.max(0, Math.min(100, Math.round(
-    kpis.availability - (kpis.pendingAlerts * 4)
-  )));
+  const saludFlota = useMemo(() => {
+    return Math.max(0, Math.min(100, Math.round(
+      kpis.availability - (kpis.pendingAlerts * 4)
+    )));
+  }, [kpis.availability, kpis.pendingAlerts]);
 
-  if (loading) return <div className="cargando">Cargando panel…</div>;
+  if (loading) return (
+    <div className="cargando-container">
+      <div className="cargando-spinner"></div>
+      <p>Cargando panel de control...</p>
+    </div>
+  );
 
   return (
     <div className="dash">
@@ -187,14 +265,18 @@ const Dashboard = () => {
           <span>CONNECT</span>
         </div>
         <nav>
-          <a className="nav-item activo">📊 Dashboard</a>
-          <a className="nav-item">🖥️ Dispositivos</a>
-          <a className="nav-item">📈 Analytics</a>
-          <a className="nav-item">🔔 Alertas</a>
-          <a className="nav-item">⚙️ Configuración</a>
+          <a href="#dashboard" className="nav-item activo">📊 Dashboard</a>
+          <a href="#dispositivos" className="nav-item">🖥️ Dispositivos</a>
+          <a href="#analytics" className="nav-item">📈 Analytics</a>
+          <a href="#alertas" className="nav-item">🔔 Alertas</a>
+          <a href="#configuracion" className="nav-item">⚙️ Configuración</a>
         </nav>
         <div className="sidebar-footer">
-          Sincronización en tiempo real<br />v2.4.1 · Industrial IoT
+          <div className="sync-status">
+            <span className="sync-dot"></span>
+            Sincronización activa
+          </div>
+          <small>v2.4.1 · Industrial IoT</small>
         </div>
       </aside>
 
@@ -202,119 +284,211 @@ const Dashboard = () => {
         <Header user={user} onLogout={handleLogout} />
 
         <main className="content">
-          <div className="page-title">
-            <h2>Panel de Control</h2>
-            <p>Monitoreo y sincronización de activos industriales</p>
-          </div>
-
-        {/* KPI cards estilo mockup: icono circular de color + cifra grande */}
-        <section className="kpis">
-          <div className="kpi-card"><div className="kpi-icon azul">🖥️</div><div><p>Equipos Conectados</p><h3>{kpis.totalDevices}</h3><small className="up">+{kpis.activeDevices} activos hoy</small></div></div>
-          <div className="kpi-card"><div className="kpi-icon verde">⚙️</div><div><p>Disponibilidad de flota</p><h3>{kpis.availability}%</h3><small className="up">últimos 30 días</small></div></div>
-          <div className="kpi-card"><div className="kpi-icon naranja">⚠️</div><div><p>Alertas Activas</p><h3>{kpis.pendingAlerts}</h3><small className="down">requieren atención</small></div></div>
-          <div className="kpi-card">
-            <div className="kpi-icon morado">🛠️</div>
+          <div className="page-header">
             <div>
-              <p>MTTR promedio</p>
-              <h3>{kpis.mttr != null ? `${Number(kpis.mttr).toFixed(1)} h` : '—'}</h3>
-              <small>{kpis.mttr != null ? 'correctivos cerrados' : 'sin datos suficientes'}</small>
+              <h2>Panel de Control</h2>
+              <p>Monitoreo y sincronización de activos industriales en tiempo real</p>
             </div>
-          </div>
-          <div className="kpi-card">
-            <div className="kpi-icon morado">🔧</div>
-            <div>
-              <p>MTBF promedio</p>
-              <h3>{kpis.mtbf != null ? `${Number(kpis.mtbf).toFixed(0)} h` : '—'}</h3>
-              <small>{kpis.mtbf != null ? 'tiempo medio entre fallas' : 'sin datos suficientes'}</small>
-            </div>
-          </div>
-        </section>
-
-        {/* Fila nueva: dona de disponibilidad + gauge de salud + línea productiva */}
-        <section className="grid-3">
-          <div className="card card-center">
-            <div className="card-head"><h4>Disponibilidad</h4><span className="chip">flota</span></div>
-            <DonutDisponibilidad valor={kpis.availability} />
-          </div>
-
-          <div className="card card-center">
-            <div className="card-head"><h4>Salud de la Flota</h4><span className="chip">índice</span></div>
-            <GaugeSalud valor={saludFlota} />
-            <div className="gauge-legend">
-              <span><i className="dot rojo" /> Crítico</span>
-              <span><i className="dot naranja" /> Atención</span>
-              <span><i className="dot verde" /> Óptimo</span>
+            <div className="page-actions">
+              <button className="btn-refresh" title="Actualizar datos" onClick={() => window.location.reload()}>
+                🔄 Actualizar
+              </button>
             </div>
           </div>
 
-          <div className="card">
-            <div className="card-head"><h4>Rendimiento línea productiva</h4><span className="chip">últimos 7 días</span></div>
-            <svg viewBox="0 0 560 220" className="chart">
-              {[40, 80, 120, 160, 200].map(y => <line key={y} x1="30" y1={y} x2="540" y2={y} className="chart-grid" />)}
-              <polyline points={puntos(SERIE_EFICIENCIA)} className="linea eficiencia" />
-              <polyline points={puntos(SERIE_PRODUCCION)} className="linea produccion" />
-              {DIAS.map((d, i) => <text key={d} x={40 + i * 80} y={215} className="chart-label">{d}</text>)}
-            </svg>
-            <div className="leyenda">
-              <span><i className="dot azul" /> Producción (unidades/h)</span>
-              <span><i className="dot naranja" /> Eficiencia (%)</span>
+          {/* KPI Cards */}
+          <section className="kpis-grid">
+            <KPICard icon="🖥️" title="Equipos Conectados" value={kpis.totalDevices} subtitle={`${kpis.activeDevices} activos hoy`} trend={`${kpis.activeDevices} nuevos`} trendUp={true} color="azul" />
+            <KPICard icon="⚙️" title="Disponibilidad" value={`${kpis.availability}%`} subtitle="últimos 30 días" trend={kpis.availability >= 95 ? 'Excelente' : 'Normal'} trendUp={kpis.availability >= 95} color="verde" />
+            <KPICard icon="⚠️" title="Alertas Activas" value={kpis.pendingAlerts} subtitle="requieren atención" trend={kpis.pendingAlerts > 0 ? `${kpis.pendingAlerts} pendientes` : 'Sin alertas'} trendUp={kpis.pendingAlerts === 0} color="naranja" />
+            <KPICard icon="🛠️" title="MTTR Promedio" value={kpis.mttr != null ? `${Number(kpis.mttr).toFixed(1)} h` : '—'} subtitle={kpis.mttr != null ? 'tiempo de reparación' : 'sin datos'} color="morado" />
+            <KPICard icon="🔧" title="MTBF Promedio" value={kpis.mtbf != null ? `${Number(kpis.mtbf).toFixed(0)} h` : '—'} subtitle={kpis.mtbf != null ? 'entre fallas' : 'sin datos'} color="morado" />
+          </section>
+
+          {/* Gráficos en UNA SOLA FILA de 3 columnas */}
+          <section className="charts-grid">
+            <div className="card chart-card">
+              <div className="card-head">
+                <h4>Disponibilidad de Flota</h4>
+                <span className="chip chip-verde">tiempo real</span>
+              </div>
+              <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <DonutDisponibilidad valor={kpis.availability} animar={animarGraficos} />
+              </div>
             </div>
-          </div>
-        </section>
 
-        <section className="grid-2">
-          <div className="card">
-            <div className="card-head"><h4>Eventos Recientes</h4><span className="chip">tiempo real</span></div>
-            <ul className="eventos">
-              {(alerts.length ? alerts : [{ tipo: 'Sincronización de datos', severidad: 'INFO' }]).slice(0, 5).map((a, i) => (
-                <li key={a.id || i}>
-                  <span className={`evento-icon ${String(a.severidad || '').toUpperCase().includes('CRIT') ? 'rojo' : String(a.severidad || '').toUpperCase().includes('ALTA') ? 'naranja' : 'azul'}`}>🔔</span>
-                  <div><p>{a.descripcion || a.mensaje || a.tipo || 'Evento de flota'}</p><small>{timeAgo(a.fecha || a.timestamp_alerta)}</small></div>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div className="card">
-            <div className="card-head"><h4>Estado de Equipos</h4><span className="chip">resumen</span></div>
-            <div className="mini-bars">
-              {devices.slice(0, 6).map((d) => {
-                const temp = d.temperatura != null ? Number(d.temperatura) : 0;
-                const pct = Math.max(4, Math.min(100, Math.round((temp / 130) * 100)));
-                const color = temp >= 90 ? 'rojo' : temp >= 60 ? 'naranja' : 'azul';
-                return (
-                  <div className="mini-bar-row" key={d.id || d.id_maquina}>
-                    <span className="mini-bar-label">{d.codigo || `M-${d.id}`}</span>
-                    <div className="mini-bar-track"><div className={`mini-bar-fill ${color}`} style={{ width: `${pct}%` }} /></div>
-                    <span className="mini-bar-value">{temp ? `${temp}°C` : '--'}</span>
-                  </div>
-                );
-              })}
+            <div className="card chart-card">
+              <div className="card-head">
+                <h4>Salud de la Flota</h4>
+                <span className={`chip ${saludFlota >= 80 ? 'chip-verde' : saludFlota >= 50 ? 'chip-naranja' : 'chip-rojo'}`}>
+                  {saludFlota >= 80 ? 'ÓPTIMO' : saludFlota >= 50 ? 'ATENCIÓN' : 'CRÍTICO'}
+                </span>
+              </div>
+              <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <GaugeSalud valor={saludFlota} animar={animarGraficos} />
+              </div>
             </div>
-          </div>
-        </section>
 
-        <section className="card tabla-card">
-          <div className="card-head"><h4>Estado de Equipos Conectados</h4><span className="chip">MQTT activo</span></div>
-          <table className="tabla">
-            <thead>
-              <tr><th>Equipo</th><th>Nombre / Ubicación</th><th>Estado</th><th>Temperatura</th><th>Última sincronización</th></tr>
-            </thead>
-            <tbody>
-              {devices.map(d => (
-                <tr key={d.id || d.id_maquina}
-                    onClick={() => navigate(`/maquinas/${d.codigo || d.id}`)}
-                    style={{ cursor: 'pointer' }}>
-                  <td><strong>{d.codigo || `M-${d.id || d.id_maquina}`}</strong></td>
-                  <td>{d.nombre || d.name}{d.ubicacion ? ` · ${d.ubicacion}` : ''}</td>
-                  <td><span className={estadoClase(d.estado || d.status)}>{String(d.estado || d.status || '—').toUpperCase()}</span></td>
-                  <td>{d.temperatura != null ? `${d.temperatura}°C` : '--'}</td>
-                  <td>{timeAgo(d.ultima_conexion || d.ultimaConexion)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
+            <div className="card chart-card">
+              <div className="card-head">
+                <h4>Rendimiento de Línea Productiva</h4>
+                <span className="chip">últimos 7 días</span>
+              </div>
+              <div className="chart-container">
+                <svg viewBox="0 0 560 200" className="chart-svg">
+                  <defs>
+                    <linearGradient id="gradProd" x1="0%" y1="0%" x2="0%" y2="100%">
+                      <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.3" />
+                      <stop offset="100%" stopColor="#3b82f6" stopOpacity="0" />
+                    </linearGradient>
+                  </defs>
+                  {[40, 80, 120, 160].map(y => (
+                    <line key={y} x1="30" y1={y} x2="540" y2={y} className="chart-grid" />
+                  ))}
+                  <polyline points={puntos(SERIE_EFICIENCIA)} className="linea eficiencia" style={{ stroke: '#f59e0b', strokeWidth: 3, fill: 'none', strokeDasharray: '5,3' }} />
+                  <path d={`M ${puntos(SERIE_PRODUCCION)} L 520,200 L 40,200 Z`} fill="url(#gradProd)" />
+                  <polyline points={puntos(SERIE_PRODUCCION)} className="linea produccion" style={{ stroke: '#3b82f6', strokeWidth: 3, fill: 'none' }} />
+                  {DIAS.map((d, i) => (
+                    <text key={d} x={40 + i * 80} y={215} className="chart-label">{d}</text>
+                  ))}
+                </svg>
+                <div className="chart-legend">
+                  <span><span className="dot azul"></span> Producción (unidades/h)</span>
+                  <span><span className="dot naranja"></span> Eficiencia (%)</span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* Eventos y Estado */}
+          <section className="info-grid">
+            <div className="card">
+              <div className="card-head">
+                <h4>🔔 Eventos Recientes</h4>
+                <span className="chip chip-pulse">tiempo real</span>
+              </div>
+              <ul className="eventos-list">
+                {(alerts.length ? alerts : [{ tipo: 'Sincronización activa', severidad: 'INFO', descripcion: 'Sistema operativo normal' }])
+                  .slice(0, 5)
+                  .map((a, i) => {
+                    const severity = String(a.severidad || '').toUpperCase();
+                    const iconClass = severity.includes('CRIT') ? 'rojo' : severity.includes('ALTA') ? 'naranja' : 'azul';
+                    return (
+                      <li key={a.id || i} className="evento-item">
+                        <span className={`evento-icon ${iconClass}`}>
+                          {severity.includes('CRIT') ? '🔴' : severity.includes('ALTA') ? '🟠' : '🔵'}
+                        </span>
+                        <div className="evento-content">
+                          <p className="evento-title">{a.descripcion || a.mensaje || a.tipo || 'Evento de sistema'}</p>
+                          <small className="evento-time">{timeAgo(a.fecha || a.timestamp_alerta)}</small>
+                        </div>
+                      </li>
+                    );
+                  })}
+              </ul>
+            </div>
+
+            <div className="card">
+              <div className="card-head">
+                <h4>📊 Estado de Equipos</h4>
+                <span className="chip">{devices.length} dispositivos</span>
+              </div>
+              <div className="mini-bars">
+                {devices.slice(0, 6).map((d) => {
+                  const temp = d.temperatura != null ? Number(d.temperatura) : 0;
+                  const pct = Math.max(4, Math.min(100, Math.round((temp / 130) * 100)));
+                  const color = temp >= 90 ? 'rojo' : temp >= 60 ? 'naranja' : 'azul';
+                  return (
+                    <div className="mini-bar-row" key={d.id || d.id_maquina}>
+                      <span className="mini-bar-label">{d.codigo || `ESP-${(d.id || 0).toString().padStart(3, '0')}`}</span>
+                      <div className="mini-bar-track">
+                        <div className={`mini-bar-fill ${color}`} style={{ width: `${pct}%` }} />
+                      </div>
+                      <span className="mini-bar-value">{temp ? `${temp}°C` : '--'}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+
+          {/* Tabla de Equipos Conectados - MEJORADA */}
+          <section className="equipos-table-card">
+            <div className="table-header">
+              <h3>🖥️ Estado de Equipos Conectados</h3>
+              <span className="mqtt-badge">MQTT Activo</span>
+            </div>
+            
+            <div className="table-responsive">
+              <table className="modern-table">
+                <thead>
+                  <tr>
+                    <th>Equipo</th>
+                    <th>Nombre / Ubicación</th>
+                    <th>Estado</th>
+                    <th>Temperatura</th>
+                    <th>Última Sincronización</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {devices.map(d => {
+                    const temp = d.temperatura != null ? Number(d.temperatura) : 0;
+                    const tempClass = temp >= 90 ? 'temp-alta' : temp >= 60 ? 'temp-media' : 'temp-normal';
+                    const tempIcon = temp >= 90 ? '🌡️' : temp >= 60 ? '☀️' : '❄️';
+                    const estado = estadoClase(d.estado || d.status);
+                    
+                    return (
+                      <tr 
+                        key={d.id || d.id_maquina}
+                        onClick={() => navigate(`/maquinas/${d.codigo || d.id}`)}
+                      >
+                        <td>
+                          <div className="equipo-cell">
+                            <span className="equipo-code">{d.codigo || `ESP-${(d.id || 0).toString().padStart(3, '0')}`}</span>
+                            <span className="equipo-id">ID: {d.id_dispositivo || d.id}</span>
+                          </div>
+                        </td>
+                        <td>
+                          <div className="ubicacion-cell">
+                            <span className="ubicacion-nombre">{d.nombre || d.name || 'Sin nombre'}</span>
+                            {d.ubicacion && <span className="ubicacion-detalles">{d.ubicacion}</span>}
+                          </div>
+                        </td>
+                        <td>
+                          <span className={`estado-badge ${estado}`}>
+                            {String(d.estado || d.status || '—').toUpperCase()}
+                          </span>
+                        </td>
+                        <td>
+                          <span className={`temp-cell ${tempClass}`}>
+                            <span className="temp-icon">{tempIcon}</span>
+                            {temp ? `${temp}°C` : '--'}
+                          </span>
+                        </td>
+                        <td>
+                          <span className="time-cell">
+                            <span className="time-icon">🕐</span>
+                            {timeAgo(d.ultima_conexion || d.ultimaConexion)}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                  
+                  {devices.length === 0 && (
+                    <tr>
+                      <td colSpan="5">
+                        <div className="empty-state">
+                          <div className="empty-state-icon">📭</div>
+                          <p>No hay equipos conectados actualmente</p>
+                        </div>
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </section>
         </main>
       </div>
     </div>

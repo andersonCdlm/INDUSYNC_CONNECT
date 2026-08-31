@@ -1,0 +1,131 @@
+.resumen-container {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* --- KPIs Principales --- */
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 24px;
+}
+
+.kpi-card {
+  background: white;
+  border-radius: 12px;
+  padding: 24px;
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.kpi-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+}
+
+.kpi-icon {
+  font-size: 28px;
+  padding: 12px;
+  border-radius: 10px;
+}
+
+.kpi-icon.verde { background: #d1fae5; }
+.kpi-icon.morado { background: #ddd6fe; }
+.kpi-icon.azul { background: #dbeafe; }
+.kpi-icon.naranja { background: #fef3c7; }
+
+.kpi-card p {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: var(--text-muted, #64748b);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.kpi-card h3 {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--text, #0f172a);
+}
+
+.kpi-card small {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--text-muted, #64748b);
+}
+
+/* --- Contenedor de Gráficos (Alineación de 3 columnas) --- */
+.graficos-container {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr); /* 3 columnas iguales */
+  gap: 24px;
+}
+
+.grafico-card {
+  background: white;
+  border-radius: 12px;
+  padding: 24px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  min-height: 380px; /* Altura uniforme para todos */
+  display: flex;
+  flex-direction: column;
+  animation: fadeIn 0.5s ease-out;
+}
+
+.grafico-titulo {
+  margin: 0 0 16px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text, #0f172a);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* --- Responsive: Tablets --- */
+@media (max-width: 1200px) {
+  .graficos-container {
+    grid-template-columns: repeat(2, 1fr); /* 2 columnas */
+  }
+  /* El 3er gráfico ocupa todo el ancho en tablets */
+  .grafico-card:nth-child(3) {
+    grid-column: 1 / -1;
+  }
+}
+
+/* --- Responsive: Móviles --- */
+@media (max-width: 768px) {
+  .kpis {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  
+  .graficos-container {
+    grid-template-columns: 1fr; /* 1 columna */
+  }
+  
+  .grafico-card:nth-child(3) {
+    grid-column: auto;
+  }
+  
+  .grafico-card {
+    min-height: 320px;
+  }
+}
+
+/* --- Animaciones --- */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.grafico-card:nth-child(1) { animation-delay: 0.1s; }
+.grafico-card:nth-child(2) { animation-delay: 0.2s; }
+.grafico-card:nth-child(3) { animation-delay: 0.3s; }

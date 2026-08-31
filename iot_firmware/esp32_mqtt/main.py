@@ -1,13 +1,11 @@
 # pylint: disable=import-error, missing-module-docstring, missing-function-docstring, redefined-outer-name, unspecified-encoding, no-member
 # ============================================================================
 # INDUSYNC CONNECT - Firmware ESP32 (MicroPython + MQTT)
-# Autor: Luis Anderson Tique Pinto - Ficha 2977389
-# SENA - Análisis y Desarrollo de Software (2026)
+# Autor: Luis Anderson Tique Pinto 
 # ============================================================================
 # Flujo (Sección 3.8): ESP32 -> MQTT (Mosquitto) -> backend_manage -> PostgreSQL
-# Frecuencia de envío: 10 Hz / 100 ms (Ficha Técnica N°1)
+# Frecuencia de envío: 10 Hz / 100 ms 
 # Almacenamiento local en flash con sincronización automática
-# (mitigación del riesgo "Dependencia de Conectividad", sección 7.2)
 # ============================================================================
 
 import network, time, json, os, math

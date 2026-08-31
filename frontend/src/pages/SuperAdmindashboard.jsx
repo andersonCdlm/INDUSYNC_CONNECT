@@ -1,79 +1,166 @@
 /* ============================================================
-  SuperAdminDashboard.jsx — Panel del administrador de la plataforma
-  Solo visible para ADMIN_INDUSYNC (el dueño del SaaS, no un cliente).
-
-  Todo lo que ve esta pantalla viene de un solo endpoint real:
-  GET /api/admin/overview → empresas, MRR, facturación en riesgo,
-  flota global, máquinas mudas (anti-sabotaje), alertas críticas
-  y usuarios por empresa. Sin datos de adorno.
-
-  AJUSTE: se agregó AdminNavBar (menú horizontal) para navegar
-  entre secciones sin scroll interminable. Cada pestaña corresponde
-  a una sección real que ya existía — no se inventó ninguna nueva.
-   ============================================================ */
+  SuperAdminDashboard.jsx — Panel del administrador
+  ============================================================ */
 import React, { useState, useEffect } from 'react';
 import './Dashboard.css';
 import './SuperadminDashboard.css';
 import AdminNavBar from '../components/Adminnavbar.jsx';
 
-const API_MANAGE = 'http://localhost:3000';
-const API_ANALYTICS = 'http://localhost:8000';
+import ResumenKPIs from '../components/admin/ResumenKPIs.jsx';
+import SuscripcionesTable from '../components/admin/SuscripcionesTable.jsx';
+import FacturacionTable from '../components/admin/FacturacionTable.jsx';
+import FlotaTable from '../components/admin/FlotaTable.jsx';
+import AlertasTable from '../components/admin/AlertasTable.jsx';
+import UsuariosPorEmpresa from '../components/admin/UsuariosPorEmpresa.jsx';
 
-const timeAgo = (fechaISO) => {
-  if (!fechaISO) return '—';
-  const s = Math.floor((Date.now() - new Date(fechaISO).getTime()) / 1000);
-  if (s < 60) return `hace ${s} s`;
-  if (s < 3600) return `hace ${Math.floor(s / 60)} min`;
-  if (s < 86400) return `hace ${Math.floor(s / 3600)} h`;
-  return `hace ${Math.floor(s / 86400)} d`;
+import { fetchOverview } from '../services/adminApi';
+
+const CARRUSEL_IMAGENES = {
+  resumen: [
+    { url: '/imagenes/carrusel/resumen-1.png', alt: 'Métricas de negocio' },
+    { url: '/imagenes/carrusel/resumen-2.png', alt: 'KPIs en tiempo real' },
+    { url: '/imagenes/carrusel/resumen-3.png', alt: 'Dashboard financiero' }
+  ],
+  suscripciones: [
+    { url: '/imagenes/carrusel/suscripciones-1.png', alt: 'Gestión de suscripciones' },
+    { url: '/imagenes/carrusel/suscripciones-2.png', alt: 'Planes empresariales' },
+    { url: '/imagenes/carrusel/suscripciones-3.png', alt: 'Empresas cliente' }
+  ],
+  facturacion: [
+    { url: '/imagenes/carrusel/facturacion-1.png', alt: 'Control de facturación' },
+    { url: '/imagenes/carrusel/facturacion-2.png', alt: 'Facturas en riesgo' },
+    { url: '/imagenes/carrusel/facturacion-3.png', alt: 'Gestión de pagos' }
+  ],
+  flota: [
+    { url: '/imagenes/carrusel/flota-1.png', alt: 'Monitoreo de flota IoT' },
+    { url: '/imagenes/carrusel/flota-2.png', alt: 'Dispositivos conectados' },
+    { url: '/imagenes/carrusel/flota-3.png', alt: 'Máquinas en tiempo real' }
+  ],
+  alertas: [
+    { url: '/imagenes/carrusel/alertas-1.png', alt: 'Sistema de alertas' },
+    { url: '/imagenes/carrusel/alertas-2.png', alt: 'Alertas críticas' },
+    { url: '/imagenes/carrusel/alertas-3.png', alt: 'Notificaciones' }
+  ],
+  usuarios: [
+    { url: '/imagenes/carrusel/usuarios-1.png', alt: 'Gestión de usuarios' },
+    { url: '/imagenes/carrusel/usuarios-2.png', alt: 'Control de acceso' },
+    { url: '/imagenes/carrusel/usuarios-3.png', alt: 'Roles y permisos' }
+  ]
 };
 
-const formatoCOP = (valor) =>
-  valor != null ? `$${Number(valor).toLocaleString('es-CO')}` : '—';
+// Genera un placeholder LOCAL (SVG en memoria, sin red) — reemplaza
+// la dependencia de via.placeholder.com que estaba causando el bucle de errores.
+const placeholderLocal = (texto) => {
+  const svg = `
+    <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300">
+      <rect width="100%" height="100%" fill="#0e1a2c"/>
+      <text x="50%" y="50%" fill="#ffffff" font-size="28" font-family="sans-serif"
+            text-anchor="middle" dominant-baseline="middle">${texto}</text>
+    </svg>`;
+  return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
+};
+
+// onError seguro — solo reemplaza UNA vez (con data-fallback-aplicado),
+// evitando el ciclo infinito de reintentos.
+const handleImgError = (e, alt) => {
+  if (e.target.dataset.fallbackAplicado) return; // ya se reemplazó, no reintentar
+  e.target.dataset.fallbackAplicado = 'true';
+  e.target.src = placeholderLocal(alt);
+};
 
 const SuperAdminDashboard = () => {
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   const [tab, setTab] = useState('resumen');
+  const [carouselIndex, setCarouselIndex] = useState(0);
+
+  const cargarOverview = async () => {
+    try {
+      const d = await fetchOverview();
+      console.log('✅ Datos recibidos del backend:', d);
+      setData(d);
+    } catch (err) {
+      console.error('❌ Error cargando panel:', err);
+      setError(
+        err?.response?.status === 403
+          ? 'Este panel es solo para el administrador de la plataforma.'
+          : 'No se pudo cargar el panel. Intenta de nuevo.'
+      );
+    }
+  };
 
   useEffect(() => {
-    const token = localStorage.getItem('token');
-    fetch(`${API_MANAGE}/api/admin/overview`, {
-      headers: { Authorization: `Bearer ${token}` },
-    })
-      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
-      .then((r) => setData(r.data))
-      .catch((err) => {
-        console.error('Error cargando panel de admin:', err);
-        setError(
-          err === 403
-            ? 'Este panel es solo para el administrador de la plataforma.'
-            : 'No se pudo cargar el panel. Intenta de nuevo.'
-        );
-      });
+    cargarOverview();
   }, []);
+
+  // Carrusel auto-play (solo cuando hay imágenes)
+  useEffect(() => {
+    const imagenes = CARRUSEL_IMAGENES[tab] || [];
+    if (imagenes.length === 0) return;
+
+    const timer = setInterval(() => {
+      setCarouselIndex((prev) => (prev + 1) % imagenes.length);
+    }, 4000);
+
+    return () => clearInterval(timer);
+  }, [tab]);
+
+  // Resetear índice al cambiar pestaña
+  useEffect(() => {
+    setCarouselIndex(0);
+  }, [tab]);
+
+  const handleLogout = () => {
+    if (window.confirm('¿Estás seguro que deseas cerrar sesión?')) {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      window.location.href = '/login';
+    }
+  };
 
   if (error) return <div className="cargando">{error}</div>;
   if (!data) return <div className="cargando">Cargando panel…</div>;
 
-  const { empresas, mrr, facturacionRiesgo, flota, maquinasMudas, alertasCriticas, usuarios } = data;
+  // Extraer datos con valores por defecto
+  const {
+    empresas = [],
+    mrr = {},
+    facturacionRiesgo = [],
+    flota = {},
+    maquinasMudas = [],
+    alertasCriticas = [],
+    usuarios = []
+  } = data;
 
-  // Agrupa usuarios por empresa para renderizar tabla anidada
-  const usuariosPorEmpresa = usuarios.reduce((acc, u) => {
-    (acc[u.empresa] ||= []).push(u);
-    return acc;
-  }, {});
+  const imagenesActuales = CARRUSEL_IMAGENES[tab] || [];
 
   return (
     <div className="dash">
       <main className="content sa-contenido">
+        {/* HEADER */}
         <div className="sa-header">
-          <h2>Panel del Administrador</h2>
-          <span className="pill activo">SOLUCIONES INDUSYNC S.A.S.</span>
+          <div className="sa-header-left">
+            <img
+              src="/imagenes/logo-indusync.png"
+              alt="Logo INDUSYNC"
+              className="sa-logo"
+              onError={(e) => { e.target.style.display = 'none'; }}
+            />
+            <div className="sa-header-text">
+              <h2>Panel del Administrador</h2>
+              <span className="pill activo">SOLUCIONES INDUSYNC S.A.S.</span>
+            </div>
+          </div>
+          <button
+            className="btn-cerrar-sesion"
+            onClick={handleLogout}
+            title="Cerrar sesión"
+          >
+            Cerrar Sesión
+          </button>
         </div>
 
-        {/* Menú horizontal: cada botón lleva a una sección real del panel.
-            Los badges muestran cuántos ítems requieren atención en cada una. */}
+        {/* MENÚ */}
         <AdminNavBar
           activeTab={tab}
           onTabChange={setTab}
@@ -84,147 +171,62 @@ const SuperAdminDashboard = () => {
           }}
         />
 
-        {/* ===== RESUMEN — los 4 KPIs globales ===== */}
-        {tab === 'resumen' && (
-          <section className="kpis hv-seccion">
-            <div className="kpi-card"><div className="kpi-icon verde">🏢</div><div>
-              <p>Clientes Activos</p>
-              <h3>{mrr.clientes_activos ?? 0}</h3>
-              <small>empresas con suscripción activa</small></div></div>
-
-            <div className="kpi-card"><div className="kpi-icon morado">💰</div><div>
-              <p>MRR</p>
-              <h3>{formatoCOP(mrr.mrr)}</h3>
-              <small>ingreso mensual recurrente</small></div></div>
-
-            <div className="kpi-card"><div className="kpi-icon azul">📊</div><div>
-              <p>ARPU</p>
-              <h3>{formatoCOP(mrr.arpu)}</h3>
-              <small>ingreso promedio por cliente</small></div></div>
-
-            <div className="kpi-card"><div className="kpi-icon naranja">🚛</div><div>
-              <p>Flota Global</p>
-              <h3>{flota.total ?? 0}</h3>
-              <small>{flota.activos ?? 0} activas · {flota.en_mantenimiento ?? 0} en mantenimiento</small></div></div>
-          </section>
-        )}
-
-        {/* ===== SUSCRIPCIONES — empresas + su plan y estado ===== */}
+        {/* CONTENIDO POR PESTAÑA */}
+        {tab === 'resumen' && <ResumenKPIs mrr={mrr} flota={flota} />}
         {tab === 'suscripciones' && (
-          <div className="card tabla-card hv-seccion">
-            <div className="card-head"><h4>Empresas y Suscripciones</h4></div>
-            <table className="tabla">
-              <thead>
-                <tr><th>Empresa</th><th>Plan</th><th>Estado</th><th>Renovación</th><th>Mensualidad</th></tr>
-              </thead>
-              <tbody>
-                {empresas.map((e) => (
-                  <tr key={e.id_empresa}>
-                    <td>{e.nombre_empresa}</td>
-                    <td>{e.plan || '—'}</td>
-                    <td>
-                      <span className={`pill ${e.estado_suscripcion === 'ACTIVA' ? 'activo' : 'inactivo'}`}>
-                        {e.estado_suscripcion || 'SIN PLAN'}
-                      </span>
-                    </td>
-                    <td>{e.fecha_renovacion ? new Date(e.fecha_renovacion).toLocaleDateString() : '—'}</td>
-                    <td>{formatoCOP(e.precio_mensual)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <SuscripcionesTable empresas={empresas} onCambio={cargarOverview} />
         )}
+        {tab === 'facturacion' && <FacturacionTable facturacionRiesgo={facturacionRiesgo} />}
+        {tab === 'flota' && <FlotaTable maquinasMudas={maquinasMudas} onCambio={cargarOverview} />}
+        {tab === 'alertas' && <AlertasTable alertasCriticas={alertasCriticas} />}
+        {tab === 'usuarios' && <UsuariosPorEmpresa usuarios={usuarios} onCambio={cargarOverview} />}
 
-        {/* ===== FACTURACIÓN EN RIESGO ===== */}
-        {tab === 'facturacion' && (
-          <div className="card tabla-card hv-seccion">
-            <div className="card-head"><h4>Facturación en Riesgo</h4></div>
-            <table className="tabla">
-              <thead><tr><th>Empresa</th><th>Monto</th><th>Estado</th><th>Fecha</th></tr></thead>
-              <tbody>
-                {facturacionRiesgo.map((f) => (
-                  <tr key={f.id_factura}>
-                    <td>{f.nombre_empresa}</td>
-                    <td>{formatoCOP(f.monto)}</td>
-                    <td><span className="pill naranja">{f.estado}</span></td>
-                    <td>{new Date(f.fecha).toLocaleDateString()}</td>
-                  </tr>
-                ))}
-                {!facturacionRiesgo.length && (
-                  <tr><td colSpan="4">Sin facturas pendientes o fallidas</td></tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        )}
-
-        {/* ===== FLOTA — máquinas mudas (anti-sabotaje) ===== */}
-        {tab === 'flota' && (
-          <div className="card tabla-card hv-seccion">
-            <div className="card-head">
-              <h4>Máquinas Silenciosas</h4>
-              <span className="chip">+30 min sin reportar</span>
+        {/* CARRUSEL */}
+        {imagenesActuales.length > 0 && (
+          <div className="carrusel-container">
+            <div className="carrusel-slides">
+              {imagenesActuales.map((img, index) => (
+                <div
+                  key={index}
+                  className={`carrusel-slide ${index === carouselIndex ? 'active' : ''}`}
+                >
+                  <img
+                    src={img.url}
+                    alt={img.alt}
+                    onError={(e) => handleImgError(e, img.alt)}
+                  />
+                  <div className="carrusel-caption">{img.alt}</div>
+                </div>
+              ))}
             </div>
-            <table className="tabla">
-              <thead><tr><th>Equipo</th><th>Ubicación</th><th>Última conexión</th></tr></thead>
-              <tbody>
-                {maquinasMudas.map((m) => (
-                  <tr key={m.id_dispositivo}>
-                    <td>{m.nombre_maquina}</td>
-                    <td>{m.ubicacion_obra}</td>
-                    <td>{timeAgo(m.ultima_conexion)}</td>
-                  </tr>
-                ))}
-                {!maquinasMudas.length && (
-                  <tr><td colSpan="3">Toda la flota está reportando con normalidad</td></tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        )}
 
-        {/* ===== ALERTAS CRÍTICAS GLOBALES ===== */}
-        {tab === 'alertas' && (
-          <div className="card tabla-card hv-seccion">
-            <div className="card-head"><h4>Alertas Críticas (todas las empresas)</h4></div>
-            <table className="tabla">
-              <thead><tr><th>Equipo</th><th>Tipo</th><th>Severidad</th><th>Cuándo</th></tr></thead>
-              <tbody>
-                {alertasCriticas.map((a) => (
-                  <tr key={a.id_alerta}>
-                    <td>{a.nombre_maquina}</td>
-                    <td>{a.tipo_alerta}</td>
-                    <td><span className={`pill ${a.severidad === 'CRITICA' ? 'inactivo' : 'naranja'}`}>{a.severidad}</span></td>
-                    <td>{timeAgo(a.timestamp_alerta)}</td>
-                  </tr>
-                ))}
-                {!alertasCriticas.length && (
-                  <tr><td colSpan="4">Sin alertas de severidad alta o crítica</td></tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        )}
+            <button
+              className="carrusel-btn prev"
+              onClick={() => setCarouselIndex((prev) =>
+                prev === 0 ? imagenesActuales.length - 1 : prev - 1
+              )}
+            >
+              ‹
+            </button>
+            <button
+              className="carrusel-btn next"
+              onClick={() => setCarouselIndex((prev) =>
+                (prev + 1) % imagenesActuales.length
+              )}
+            >
+              ›
+            </button>
 
-        {/* ===== USUARIOS POR EMPRESA ===== */}
-        {tab === 'usuarios' && (
-          <section className="card tabla-card hv-seccion">
-            <div className="card-head"><h4>Usuarios por Empresa</h4></div>
-            {Object.entries(usuariosPorEmpresa).map(([empresa, filas]) => (
-              <div key={empresa} className="sa-bloque-empresa">
-                <h5>{empresa}</h5>
-                <table className="tabla sa-tabla-compacta">
-                  <thead><tr><th>Rol</th><th>Usuarios</th></tr></thead>
-                  <tbody>
-                    {filas.map((f, i) => (
-                      <tr key={i}><td>{f.nombre_rol}</td><td>{f.total}</td></tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ))}
-          </section>
+            <div className="carrusel-indicators">
+              {imagenesActuales.map((_, index) => (
+                <button
+                  key={index}
+                  className={`indicator ${index === carouselIndex ? 'active' : ''}`}
+                  onClick={() => setCarouselIndex(index)}
+                />
+              ))}
+            </div>
+          </div>
         )}
       </main>
     </div>
