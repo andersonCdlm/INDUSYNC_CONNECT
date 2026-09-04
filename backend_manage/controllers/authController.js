@@ -16,15 +16,15 @@ exports.login = async (req, res) => {
     await client.query('BEGIN');
     await client.query("SELECT set_config('app.es_admin', 'true', true)");
 
-    // CORRECCIÓN 1: Quitamos 'AND u.activo = true' para evitar errores si la columna no existe
-    const result = await client.query(
-      `SELECT u.id_usuario, u.email, u.password_hash, u.nombre_usuario,
-              u.id_empresa, r.nombre_rol
-      FROM indusync.usuarios u
-      JOIN indusync.roles r ON r.id_rol = u.id_rol
-      WHERE u.email = $1`,
-      [email]
-    );
+const result = await client.query(
+  `SELECT u.id_usuario, u.email, u.password_hash, u.nombre_usuario,
+          u.id_empresa, r.nombre_rol, e.nombre_empresa 
+  FROM indusync.usuarios u
+  JOIN indusync.roles r ON r.id_rol = u.id_rol
+  LEFT JOIN indusync.empresas e ON e.id_empresa = u.id_empresa
+  WHERE u.email = $1`,
+  [email]
+);
 
     await client.query('COMMIT');
 
@@ -34,9 +34,8 @@ exports.login = async (req, res) => {
 
     const user = result.rows[0];
     
-    // LOG DE DEPURACIÓN: Para ver si el hash está bien en la BD
     console.log('🔍 Intentando login para:', email);
-    console.log('🔑 Hash en BD:', user.password_hash);
+    console.log(' Hash en BD:', user.password_hash);
 
     const isValidPassword = await bcrypt.compare(password, user.password_hash);
     if (!isValidPassword) {
@@ -44,7 +43,6 @@ exports.login = async (req, res) => {
       return res.status(401).json({ success: false, message: 'Credenciales inválidas' });
     }
 
-    // CORRECCIÓN 2: Fallback por si SECRET_KEY no está definido
     const secret = SECRET_KEY || process.env.JWT_SECRET || 'indusync_secret_key_2026';
 
     const token = jwt.sign(
@@ -63,13 +61,13 @@ exports.login = async (req, res) => {
           email: user.email, 
           full_name: user.nombre_usuario,
           role: user.nombre_rol, 
-          id_empresa: user.id_empresa
+          id_empresa: user.id_empresa,
+          empresa: user.nombre_empresa || 'Sin empresa asignada'
         }
       }
     });
   } catch (error) {
     await client.query('ROLLBACK').catch(() => {});
-    // CORRECCIÓN 3: Mostrar el error REAL en consola para depurar
     console.error('💥 Error REAL en login:', error.message);
     res.status(500).json({ success: false, message: 'Error interno del servidor: ' + error.message });
   } finally {
@@ -80,14 +78,15 @@ exports.login = async (req, res) => {
 // VERIFY
 exports.verify = async (req, res) => {
   try {
-    const result = await req.db.query(
-      `SELECT u.id_usuario, u.email, u.nombre_usuario, u.id_empresa, r.nombre_rol
-      FROM indusync.usuarios u
-      JOIN indusync.roles r ON r.id_rol = u.id_rol
-      WHERE u.id_usuario = $1`,
-      [req.user.id]
-    );
-
+  const result = await req.db.query(
+    `SELECT u.id_usuario, u.email, u.nombre_usuario, u.id_empresa, 
+            r.nombre_rol, e.nombre_empresa
+    FROM indusync.usuarios u
+    JOIN indusync.roles r ON r.id_rol = u.id_rol
+    LEFT JOIN indusync.empresas e ON e.id_empresa = u.id_empresa
+    WHERE u.id_usuario = $1`,
+    [req.user.id]
+  );
     if (result.rows.length === 0) {
       return res.status(404).json({ success: false, message: 'Usuario no encontrado' });
     }
@@ -101,7 +100,8 @@ exports.verify = async (req, res) => {
           email: user.email, 
           full_name: user.nombre_usuario,
           role: user.nombre_rol, 
-          id_empresa: user.id_empresa
+          id_empresa: user.id_empresa,
+          empresa: user.nombre_empresa || 'Sin empresa asignada'
         }
       }
     });

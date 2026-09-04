@@ -30,10 +30,10 @@ exports.getOverview = async (req, res) => {
     // 4. Máquinas Mudas — JOIN con dispositivos Y empresas para incluir nombre_empresa y nit
     const mudasRes = await req.db.query(`
       SELECT vw.*, 
-             d.estado, 
-             d.id_empresa,
-             e.nombre_empresa, 
-             e.nit
+            d.estado, 
+            d.id_empresa,
+            e.nombre_empresa, 
+            e.nit
       FROM indusync.vw_maquinas_mudas vw
       JOIN indusync.dispositivos d ON d.id_dispositivo = vw.id_dispositivo
       LEFT JOIN indusync.empresas e ON e.id_empresa = d.id_empresa

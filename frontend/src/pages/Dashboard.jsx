@@ -1,13 +1,11 @@
 /* ============================================================
-  Dashboard.jsx — Panel de Control NDUSYNC CONNECT
+  Dashboard.jsx — Panel de Control INDUSYNC CONNECT
   Autor: Luis Anderson Tique Pinto
-  ============================================================ */
+  =========================================================== */
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
-import { useAuth } from '../hooks/useAuth';
-import Header from '../components/Header';
 import './Dashboard.css';
 
 const API_MANAGE = 'http://localhost:3000';
@@ -159,7 +157,6 @@ const KPICard = ({ icon, title, value, subtitle, trend, trendUp, color }) => (
 
 const Dashboard = () => {
   const navigate = useNavigate();
-  const { user, logout } = useAuth();
   const [loading, setLoading] = useState(true);
   const [devices, setDevices] = useState([]);
   const [alerts, setAlerts] = useState([]);
@@ -235,13 +232,6 @@ const Dashboard = () => {
     return () => clearInterval(iv);
   }, []);
 
-  const handleLogout = () => {
-    if (logout) logout();
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
-    navigate('/login');
-  };
-
   const puntos = serie => serie.map((v, i) => `${40 + i * 80},${200 - v * 1.8}`).join(' ');
 
   const saludFlota = useMemo(() => {
@@ -258,239 +248,213 @@ const Dashboard = () => {
   );
 
   return (
-    <div className="dash">
-      <aside className="sidebar">
-        <div className="logo">
-          <h1>INDUSYNC</h1>
-          <span>CONNECT</span>
+    <div className="dashboard-container">
+      <div className="page-header">
+        <div>
+          <h2>Panel de Control</h2>
+          <p>Monitoreo y sincronización de activos industriales en tiempo real</p>
         </div>
-        <nav>
-          <a href="#dashboard" className="nav-item activo">📊 Dashboard</a>
-          <a href="#dispositivos" className="nav-item">🖥️ Dispositivos</a>
-          <a href="#analytics" className="nav-item">📈 Analytics</a>
-          <a href="#alertas" className="nav-item">🔔 Alertas</a>
-          <a href="#configuracion" className="nav-item">⚙️ Configuración</a>
-        </nav>
-        <div className="sidebar-footer">
-          <div className="sync-status">
-            <span className="sync-dot"></span>
-            Sincronización activa
-          </div>
-          <small>v2.4.1 · Industrial IoT</small>
+        <div className="page-actions">
+          <button className="btn-refresh" title="Actualizar datos" onClick={() => window.location.reload()}>
+            🔄 Actualizar
+          </button>
         </div>
-      </aside>
-
-      <div className="main-wrap">
-        <Header user={user} onLogout={handleLogout} />
-
-        <main className="content">
-          <div className="page-header">
-            <div>
-              <h2>Panel de Control</h2>
-              <p>Monitoreo y sincronización de activos industriales en tiempo real</p>
-            </div>
-            <div className="page-actions">
-              <button className="btn-refresh" title="Actualizar datos" onClick={() => window.location.reload()}>
-                🔄 Actualizar
-              </button>
-            </div>
-          </div>
-
-          {/* KPI Cards */}
-          <section className="kpis-grid">
-            <KPICard icon="🖥️" title="Equipos Conectados" value={kpis.totalDevices} subtitle={`${kpis.activeDevices} activos hoy`} trend={`${kpis.activeDevices} nuevos`} trendUp={true} color="azul" />
-            <KPICard icon="⚙️" title="Disponibilidad" value={`${kpis.availability}%`} subtitle="últimos 30 días" trend={kpis.availability >= 95 ? 'Excelente' : 'Normal'} trendUp={kpis.availability >= 95} color="verde" />
-            <KPICard icon="⚠️" title="Alertas Activas" value={kpis.pendingAlerts} subtitle="requieren atención" trend={kpis.pendingAlerts > 0 ? `${kpis.pendingAlerts} pendientes` : 'Sin alertas'} trendUp={kpis.pendingAlerts === 0} color="naranja" />
-            <KPICard icon="🛠️" title="MTTR Promedio" value={kpis.mttr != null ? `${Number(kpis.mttr).toFixed(1)} h` : '—'} subtitle={kpis.mttr != null ? 'tiempo de reparación' : 'sin datos'} color="morado" />
-            <KPICard icon="🔧" title="MTBF Promedio" value={kpis.mtbf != null ? `${Number(kpis.mtbf).toFixed(0)} h` : '—'} subtitle={kpis.mtbf != null ? 'entre fallas' : 'sin datos'} color="morado" />
-          </section>
-
-          {/* Gráficos en UNA SOLA FILA de 3 columnas */}
-          <section className="charts-grid">
-            <div className="card chart-card">
-              <div className="card-head">
-                <h4>Disponibilidad de Flota</h4>
-                <span className="chip chip-verde">tiempo real</span>
-              </div>
-              <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <DonutDisponibilidad valor={kpis.availability} animar={animarGraficos} />
-              </div>
-            </div>
-
-            <div className="card chart-card">
-              <div className="card-head">
-                <h4>Salud de la Flota</h4>
-                <span className={`chip ${saludFlota >= 80 ? 'chip-verde' : saludFlota >= 50 ? 'chip-naranja' : 'chip-rojo'}`}>
-                  {saludFlota >= 80 ? 'ÓPTIMO' : saludFlota >= 50 ? 'ATENCIÓN' : 'CRÍTICO'}
-                </span>
-              </div>
-              <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <GaugeSalud valor={saludFlota} animar={animarGraficos} />
-              </div>
-            </div>
-
-            <div className="card chart-card">
-              <div className="card-head">
-                <h4>Rendimiento de Línea Productiva</h4>
-                <span className="chip">últimos 7 días</span>
-              </div>
-              <div className="chart-container">
-                <svg viewBox="0 0 560 200" className="chart-svg">
-                  <defs>
-                    <linearGradient id="gradProd" x1="0%" y1="0%" x2="0%" y2="100%">
-                      <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.3" />
-                      <stop offset="100%" stopColor="#3b82f6" stopOpacity="0" />
-                    </linearGradient>
-                  </defs>
-                  {[40, 80, 120, 160].map(y => (
-                    <line key={y} x1="30" y1={y} x2="540" y2={y} className="chart-grid" />
-                  ))}
-                  <polyline points={puntos(SERIE_EFICIENCIA)} className="linea eficiencia" style={{ stroke: '#f59e0b', strokeWidth: 3, fill: 'none', strokeDasharray: '5,3' }} />
-                  <path d={`M ${puntos(SERIE_PRODUCCION)} L 520,200 L 40,200 Z`} fill="url(#gradProd)" />
-                  <polyline points={puntos(SERIE_PRODUCCION)} className="linea produccion" style={{ stroke: '#3b82f6', strokeWidth: 3, fill: 'none' }} />
-                  {DIAS.map((d, i) => (
-                    <text key={d} x={40 + i * 80} y={215} className="chart-label">{d}</text>
-                  ))}
-                </svg>
-                <div className="chart-legend">
-                  <span><span className="dot azul"></span> Producción (unidades/h)</span>
-                  <span><span className="dot naranja"></span> Eficiencia (%)</span>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          {/* Eventos y Estado */}
-          <section className="info-grid">
-            <div className="card">
-              <div className="card-head">
-                <h4>🔔 Eventos Recientes</h4>
-                <span className="chip chip-pulse">tiempo real</span>
-              </div>
-              <ul className="eventos-list">
-                {(alerts.length ? alerts : [{ tipo: 'Sincronización activa', severidad: 'INFO', descripcion: 'Sistema operativo normal' }])
-                  .slice(0, 5)
-                  .map((a, i) => {
-                    const severity = String(a.severidad || '').toUpperCase();
-                    const iconClass = severity.includes('CRIT') ? 'rojo' : severity.includes('ALTA') ? 'naranja' : 'azul';
-                    return (
-                      <li key={a.id || i} className="evento-item">
-                        <span className={`evento-icon ${iconClass}`}>
-                          {severity.includes('CRIT') ? '🔴' : severity.includes('ALTA') ? '🟠' : '🔵'}
-                        </span>
-                        <div className="evento-content">
-                          <p className="evento-title">{a.descripcion || a.mensaje || a.tipo || 'Evento de sistema'}</p>
-                          <small className="evento-time">{timeAgo(a.fecha || a.timestamp_alerta)}</small>
-                        </div>
-                      </li>
-                    );
-                  })}
-              </ul>
-            </div>
-
-            <div className="card">
-              <div className="card-head">
-                <h4>📊 Estado de Equipos</h4>
-                <span className="chip">{devices.length} dispositivos</span>
-              </div>
-              <div className="mini-bars">
-                {devices.slice(0, 6).map((d) => {
-                  const temp = d.temperatura != null ? Number(d.temperatura) : 0;
-                  const pct = Math.max(4, Math.min(100, Math.round((temp / 130) * 100)));
-                  const color = temp >= 90 ? 'rojo' : temp >= 60 ? 'naranja' : 'azul';
-                  return (
-                    <div className="mini-bar-row" key={d.id || d.id_maquina}>
-                      <span className="mini-bar-label">{d.codigo || `ESP-${(d.id || 0).toString().padStart(3, '0')}`}</span>
-                      <div className="mini-bar-track">
-                        <div className={`mini-bar-fill ${color}`} style={{ width: `${pct}%` }} />
-                      </div>
-                      <span className="mini-bar-value">{temp ? `${temp}°C` : '--'}</span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </section>
-
-          {/* Tabla de Equipos Conectados - MEJORADA */}
-          <section className="equipos-table-card">
-            <div className="table-header">
-              <h3>🖥️ Estado de Equipos Conectados</h3>
-              <span className="mqtt-badge">MQTT Activo</span>
-            </div>
-            
-            <div className="table-responsive">
-              <table className="modern-table">
-                <thead>
-                  <tr>
-                    <th>Equipo</th>
-                    <th>Nombre / Ubicación</th>
-                    <th>Estado</th>
-                    <th>Temperatura</th>
-                    <th>Última Sincronización</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {devices.map(d => {
-                    const temp = d.temperatura != null ? Number(d.temperatura) : 0;
-                    const tempClass = temp >= 90 ? 'temp-alta' : temp >= 60 ? 'temp-media' : 'temp-normal';
-                    const tempIcon = temp >= 90 ? '🌡️' : temp >= 60 ? '☀️' : '❄️';
-                    const estado = estadoClase(d.estado || d.status);
-                    
-                    return (
-                      <tr 
-                        key={d.id || d.id_maquina}
-                        onClick={() => navigate(`/maquinas/${d.codigo || d.id}`)}
-                      >
-                        <td>
-                          <div className="equipo-cell">
-                            <span className="equipo-code">{d.codigo || `ESP-${(d.id || 0).toString().padStart(3, '0')}`}</span>
-                            <span className="equipo-id">ID: {d.id_dispositivo || d.id}</span>
-                          </div>
-                        </td>
-                        <td>
-                          <div className="ubicacion-cell">
-                            <span className="ubicacion-nombre">{d.nombre || d.name || 'Sin nombre'}</span>
-                            {d.ubicacion && <span className="ubicacion-detalles">{d.ubicacion}</span>}
-                          </div>
-                        </td>
-                        <td>
-                          <span className={`estado-badge ${estado}`}>
-                            {String(d.estado || d.status || '—').toUpperCase()}
-                          </span>
-                        </td>
-                        <td>
-                          <span className={`temp-cell ${tempClass}`}>
-                            <span className="temp-icon">{tempIcon}</span>
-                            {temp ? `${temp}°C` : '--'}
-                          </span>
-                        </td>
-                        <td>
-                          <span className="time-cell">
-                            <span className="time-icon">🕐</span>
-                            {timeAgo(d.ultima_conexion || d.ultimaConexion)}
-                          </span>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                  
-                  {devices.length === 0 && (
-                    <tr>
-                      <td colSpan="5">
-                        <div className="empty-state">
-                          <div className="empty-state-icon">📭</div>
-                          <p>No hay equipos conectados actualmente</p>
-                        </div>
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </section>
-        </main>
       </div>
+
+      {/* KPI Cards */}
+      <section className="kpis-grid">
+        <KPICard icon="🖥️" title="Equipos Conectados" value={kpis.totalDevices} subtitle={`${kpis.activeDevices} activos hoy`} trend={`${kpis.activeDevices} nuevos`} trendUp={true} color="azul" />
+        <KPICard icon="⚙️" title="Disponibilidad" value={`${kpis.availability}%`} subtitle="últimos 30 días" trend={kpis.availability >= 95 ? 'Excelente' : 'Normal'} trendUp={kpis.availability >= 95} color="verde" />
+        <KPICard icon="⚠️" title="Alertas Activas" value={kpis.pendingAlerts} subtitle="requieren atención" trend={kpis.pendingAlerts > 0 ? `${kpis.pendingAlerts} pendientes` : 'Sin alertas'} trendUp={kpis.pendingAlerts === 0} color="naranja" />
+        <KPICard icon="🛠️" title="MTTR Promedio" value={kpis.mttr != null ? `${Number(kpis.mttr).toFixed(1)} h` : '—'} subtitle={kpis.mttr != null ? 'tiempo de reparación' : 'sin datos'} color="morado" />
+        <KPICard icon="🔧" title="MTBF Promedio" value={kpis.mtbf != null ? `${Number(kpis.mtbf).toFixed(0)} h` : '—'} subtitle={kpis.mtbf != null ? 'entre fallas' : 'sin datos'} color="morado" />
+      </section>
+
+      {/* Gráficos en UNA SOLA FILA de 3 columnas */}
+      <section className="charts-grid">
+        <div className="card chart-card">
+          <div className="card-head">
+            <h4>Disponibilidad de Flota</h4>
+            <span className="chip chip-verde">tiempo real</span>
+          </div>
+          <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <DonutDisponibilidad valor={kpis.availability} animar={animarGraficos} />
+          </div>
+        </div>
+
+        <div className="card chart-card">
+          <div className="card-head">
+            <h4>Salud de la Flota</h4>
+            <span className={`chip ${saludFlota >= 80 ? 'chip-verde' : saludFlota >= 50 ? 'chip-naranja' : 'chip-rojo'}`}>
+              {saludFlota >= 80 ? 'ÓPTIMO' : saludFlota >= 50 ? 'ATENCIÓN' : 'CRÍTICO'}
+            </span>
+          </div>
+          <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <GaugeSalud valor={saludFlota} animar={animarGraficos} />
+          </div>
+        </div>
+
+        <div className="card chart-card">
+          <div className="card-head">
+            <h4>Rendimiento de Línea Productiva</h4>
+            <span className="chip">últimos 7 días</span>
+          </div>
+          <div className="chart-container">
+            <svg viewBox="0 0 560 200" className="chart-svg">
+              <defs>
+                <linearGradient id="gradProd" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.3" />
+                  <stop offset="100%" stopColor="#3b82f6" stopOpacity="0" />
+                </linearGradient>
+              </defs>
+              {[40, 80, 120, 160].map(y => (
+                <line key={y} x1="30" y1={y} x2="540" y2={y} className="chart-grid" />
+              ))}
+              <polyline points={puntos(SERIE_EFICIENCIA)} className="linea eficiencia" style={{ stroke: '#f59e0b', strokeWidth: 3, fill: 'none', strokeDasharray: '5,3' }} />
+              <path d={`M ${puntos(SERIE_PRODUCCION)} L 520,200 L 40,200 Z`} fill="url(#gradProd)" />
+              <polyline points={puntos(SERIE_PRODUCCION)} className="linea produccion" style={{ stroke: '#3b82f6', strokeWidth: 3, fill: 'none' }} />
+              {DIAS.map((d, i) => (
+                <text key={d} x={40 + i * 80} y={215} className="chart-label">{d}</text>
+              ))}
+            </svg>
+            <div className="chart-legend">
+              <span><span className="dot azul"></span> Producción (unidades/h)</span>
+              <span><span className="dot naranja"></span> Eficiencia (%)</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Eventos y Estado */}
+      <section className="info-grid">
+        <div className="card">
+          <div className="card-head">
+            <h4>🔔 Eventos Recientes</h4>
+            <span className="chip chip-pulse">tiempo real</span>
+          </div>
+          <ul className="eventos-list">
+            {(alerts.length ? alerts : [{ tipo: 'Sincronización activa', severidad: 'INFO', descripcion: 'Sistema operativo normal' }])
+              .slice(0, 5)
+              .map((a, i) => {
+                const severity = String(a.severidad || '').toUpperCase();
+                const iconClass = severity.includes('CRIT') ? 'rojo' : severity.includes('ALTA') ? 'naranja' : 'azul';
+                return (
+                  <li key={a.id || i} className="evento-item">
+                    <span className={`evento-icon ${iconClass}`}>
+                      {severity.includes('CRIT') ? '🔴' : severity.includes('ALTA') ? '🟠' : '🔵'}
+                    </span>
+                    <div className="evento-content">
+                      <p className="evento-title">{a.descripcion || a.mensaje || a.tipo || 'Evento de sistema'}</p>
+                      <small className="evento-time">{timeAgo(a.fecha || a.timestamp_alerta)}</small>
+                    </div>
+                  </li>
+                );
+              })}
+          </ul>
+        </div>
+
+        <div className="card">
+          <div className="card-head">
+            <h4>📊 Estado de Equipos</h4>
+            <span className="chip">{devices.length} dispositivos</span>
+          </div>
+          <div className="mini-bars">
+            {devices.slice(0, 6).map((d) => {
+              const temp = d.temperatura != null ? Number(d.temperatura) : 0;
+              const pct = Math.max(4, Math.min(100, Math.round((temp / 130) * 100)));
+              const color = temp >= 90 ? 'rojo' : temp >= 60 ? 'naranja' : 'azul';
+              return (
+                <div className="mini-bar-row" key={d.id || d.id_maquina}>
+                  <span className="mini-bar-label">{d.codigo || `ESP-${(d.id || 0).toString().padStart(3, '0')}`}</span>
+                  <div className="mini-bar-track">
+                    <div className={`mini-bar-fill ${color}`} style={{ width: `${pct}%` }} />
+                  </div>
+                  <span className="mini-bar-value">{temp ? `${temp}°C` : '--'}</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* Tabla de Equipos Conectados - MEJORADA */}
+      <section className="equipos-table-card">
+        <div className="table-header">
+          <h3>🖥️ Estado de Equipos Conectados</h3>
+          <span className="mqtt-badge">MQTT Activo</span>
+        </div>
+        
+        <div className="table-responsive">
+          <table className="modern-table">
+            <thead>
+              <tr>
+                <th>Equipo</th>
+                <th>Nombre / Ubicación</th>
+                <th>Estado</th>
+                <th>Temperatura</th>
+                <th>Última Sincronización</th>
+              </tr>
+            </thead>
+            <tbody>
+              {devices.map(d => {
+                const temp = d.temperatura != null ? Number(d.temperatura) : 0;
+                const tempClass = temp >= 90 ? 'temp-alta' : temp >= 60 ? 'temp-media' : 'temp-normal';
+                const tempIcon = temp >= 90 ? '🌡️' : temp >= 60 ? '☀️' : '❄️';
+                const estado = estadoClase(d.estado || d.status);
+                
+                return (
+                  <tr 
+                    key={d.id || d.id_maquina}
+                    onClick={() => navigate(`/maquinas/${d.codigo || d.id}`)}
+                    style={{ cursor: 'pointer' }}
+                  >
+                    <td>
+                      <div className="equipo-cell">
+                        <span className="equipo-code">{d.codigo || `ESP-${(d.id || 0).toString().padStart(3, '0')}`}</span>
+                        <span className="equipo-id">ID: {d.id_dispositivo || d.id}</span>
+                      </div>
+                    </td>
+                    <td>
+                      <div className="ubicacion-cell">
+                        <span className="ubicacion-nombre">{d.nombre || d.name || 'Sin nombre'}</span>
+                        {d.ubicacion && <span className="ubicacion-detalles">{d.ubicacion}</span>}
+                      </div>
+                    </td>
+                    <td>
+                      <span className={`estado-badge ${estado}`}>
+                        {String(d.estado || d.status || '—').toUpperCase()}
+                      </span>
+                    </td>
+                    <td>
+                      <span className={`temp-cell ${tempClass}`}>
+                        <span className="temp-icon">{tempIcon}</span>
+                        {temp ? `${temp}°C` : '--'}
+                      </span>
+                    </td>
+                    <td>
+                      <span className="time-cell">
+                        <span className="time-icon">🕐</span>
+                        {timeAgo(d.ultima_conexion || d.ultimaConexion)}
+                      </span>
+                    </td>
+                  </tr>
+                );
+              })}
+              
+              {devices.length === 0 && (
+                <tr>
+                  <td colSpan="5">
+                    <div className="empty-state">
+                      <div className="empty-state-icon">📭</div>
+                      <p>No hay equipos conectados actualmente</p>
+                    </div>
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
     </div>
   );
 };

@@ -1,65 +1,87 @@
 /* ============================================================
-  AdminNavBar.css — Menú horizontal del Panel de Super-Admin
-  (INDUSYNC CONNECT)
-  Autor: Luis Anderson Tique Pinto
+  AdminNavBar.css — Estilos del menú horizontal Super-Admin
   ============================================================ */
 
 .admin-navbar {
   display: flex;
-  align-items: center;
-  gap: 4px;
-  background: var(--navy, #0f1b2d);
-  padding: 0 20px;
+  gap: 10px;
+  padding: 16px 24px;
+  background: white;
   border-radius: 12px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  margin-bottom: 20px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+  border: 1px solid #e5e7eb;
 }
-.admin-navbar::-webkit-scrollbar { display: none; }
 
 .admin-nav-btn {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  background: transparent;
-  border: none;
-  color: #b8c2d4;
-  font-size: 13.5px;
-  font-weight: 500;
-  padding: 14px 16px;
-  cursor: pointer;
-  white-space: nowrap;
-  border-bottom: 3px solid transparent;
-  transition: color .15s ease, border-color .15s ease;
-}
-.admin-nav-btn:hover { color: #ffffff; }
-
-.admin-nav-btn.activo {
-  color: #ffffff;
-  border-bottom-color: var(--orange, #f26522);
-  font-weight: 600;
-}
-
-.admin-nav-icon { font-size: 15px; }
-
-.admin-nav-badge {
-  background: var(--orange, #f26522);
-  color: #ffffff;
-  font-size: 10.5px;
-  font-weight: 700;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  border-radius: 999px;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  margin-left: 2px;
+  gap: 8px;
+  padding: 10px 20px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 500;
+  font-size: 14px;
+  color: #475569;
+  transition: all 0.2s ease;
+  position: relative;
+  white-space: nowrap;
 }
 
-/* Responsive: en pantallas angostas, los botones se comprimen
-   y el contenedor permite scroll horizontal (no se rompe el layout) */
-@media (max-width: 900px) {
-  .admin-nav-btn { padding: 12px 12px; font-size: 12.5px; }
-  .admin-nav-icon { font-size: 13px; }
+.admin-nav-btn:hover {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.05);
+}
+
+.admin-nav-btn.activo {
+  background: #3b82f6;
+  color: white;
+  border-color: #3b82f6;
+  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+}
+
+.admin-nav-btn.activo:hover {
+  background: #2563eb;
+  border-color: #2563eb;
+}
+
+.admin-nav-icon {
+  font-size: 16px;
+  width: 16px;
+  height: 16px;
+}
+
+.admin-nav-badge {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  background: #ef4444;
+  color: white;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 10px;
+  min-width: 18px;
+  text-align: center;
+  box-shadow: 0 2px 4px rgba(239, 68, 68, 0.4);
+  border: 2px solid white;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .admin-navbar {
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px;
+  }
+  
+  .admin-nav-btn {
+    width: 100%;
+    justify-content: center;
+  }
 }

@@ -2,20 +2,21 @@
   SuperAdminDashboard.jsx — Panel del administrador
   ============================================================ */
 import React, { useState, useEffect } from 'react';
-import './Dashboard.css';
 import './SuperadminDashboard.css';
-import AdminNavBar from '../components/Adminnavbar.jsx';
 
-import ResumenKPIs from '../components/admin/ResumenKPIs.jsx';
-import SuscripcionesTable from '../components/admin/SuscripcionesTable.jsx';
-import FacturacionTable from '../components/admin/FacturacionTable.jsx';
-import FlotaTable from '../components/admin/FlotaTable.jsx';
-import AlertasTable from '../components/admin/AlertasTable.jsx';
-import UsuariosPorEmpresa from '../components/admin/UsuariosPorEmpresa.jsx';
+// ✅ CORRECCIÓN 1: El nombre debe coincidir exactamente con el nombre del archivo (AdminNavBar.jsx)
+import AdminNavBar from '../components/AdminNavBar'; 
+
+import ResumenKPIs from '../components/admin/ResumenKPIs';
+import SuscripcionesTable from '../components/admin/SuscripcionesTable';
+import FacturacionTable from '../components/admin/FacturacionTable';
+import FlotaTable from '../components/admin/FlotaTable';
+import AlertasTable from '../components/admin/AlertasTable';
+import UsuariosPorEmpresa from '../components/admin/UsuariosPorEmpresa';
 
 import { fetchOverview } from '../services/adminApi';
 
-const CARRUSEL_IMAGENES = {
+const CARRUSEL_IMAGENES = { 
   resumen: [
     { url: '/imagenes/carrusel/resumen-1.png', alt: 'Métricas de negocio' },
     { url: '/imagenes/carrusel/resumen-2.png', alt: 'KPIs en tiempo real' },
@@ -48,8 +49,6 @@ const CARRUSEL_IMAGENES = {
   ]
 };
 
-// Genera un placeholder LOCAL (SVG en memoria, sin red) — reemplaza
-// la dependencia de via.placeholder.com que estaba causando el bucle de errores.
 const placeholderLocal = (texto) => {
   const svg = `
     <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300">
@@ -60,10 +59,8 @@ const placeholderLocal = (texto) => {
   return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
 };
 
-// onError seguro — solo reemplaza UNA vez (con data-fallback-aplicado),
-// evitando el ciclo infinito de reintentos.
 const handleImgError = (e, alt) => {
-  if (e.target.dataset.fallbackAplicado) return; // ya se reemplazó, no reintentar
+  if (e.target.dataset.fallbackAplicado) return;
   e.target.dataset.fallbackAplicado = 'true';
   e.target.src = placeholderLocal(alt);
 };
@@ -93,7 +90,7 @@ const SuperAdminDashboard = () => {
     cargarOverview();
   }, []);
 
-  // Carrusel auto-play (solo cuando hay imágenes)
+  // Carrusel auto-play
   useEffect(() => {
     const imagenes = CARRUSEL_IMAGENES[tab] || [];
     if (imagenes.length === 0) return;
@@ -109,14 +106,6 @@ const SuperAdminDashboard = () => {
   useEffect(() => {
     setCarouselIndex(0);
   }, [tab]);
-
-  const handleLogout = () => {
-    if (window.confirm('¿Estás seguro que deseas cerrar sesión?')) {
-      localStorage.removeItem('token');
-      localStorage.removeItem('user');
-      window.location.href = '/login';
-    }
-  };
 
   if (error) return <div className="cargando">{error}</div>;
   if (!data) return <div className="cargando">Cargando panel…</div>;
@@ -135,53 +124,58 @@ const SuperAdminDashboard = () => {
   const imagenesActuales = CARRUSEL_IMAGENES[tab] || [];
 
   return (
-    <div className="dash">
-      <main className="content sa-contenido">
-        {/* HEADER */}
-        <div className="sa-header">
-          <div className="sa-header-left">
-            <img
-              src="/imagenes/logo-indusync.png"
-              alt="Logo INDUSYNC"
-              className="sa-logo"
-              onError={(e) => { e.target.style.display = 'none'; }}
-            />
-            <div className="sa-header-text">
-              <h2>Panel del Administrador</h2>
-              <span className="pill activo">SOLUCIONES INDUSYNC S.A.S.</span>
-            </div>
+    <div className="super-admin-container">
+      
+      {/* ✅ CORRECCIÓN 2: Usar el nombre correcto del componente (AdminNavBar) */}
+      <AdminNavBar
+        activeTab={tab}
+        onTabChange={setTab}
+        badges={{
+          facturacion: facturacionRiesgo.length,
+          flota: maquinasMudas.length,
+          alertas: alertasCriticas.length,
+        }}
+      />
+
+      {/* ✅ 2. CONTENIDO PRINCIPAL DE LA PESTAÑA */}
+      <div className="admin-main-content">
+        
+        {/* Título de la sección y botón de actualizar */}
+        <div className="sa-page-title">
+          <div>
+            <h2>Panel del Administrador</h2>
+            <span className="pill activo">SOLUCIONES INDUSYNC S.A.S.</span>
           </div>
           <button
-            className="btn-cerrar-sesion"
-            onClick={handleLogout}
-            title="Cerrar sesión"
+            className="btn-actualizar"
+            onClick={cargarOverview}
+            title="Actualizar datos"
           >
-            Cerrar Sesión
+            🔄 Actualizar
           </button>
         </div>
 
-        {/* MENÚ */}
-        <AdminNavBar
-          activeTab={tab}
-          onTabChange={setTab}
-          badges={{
-            facturacion: facturacionRiesgo.length,
-            flota: maquinasMudas.length,
-            alertas: alertasCriticas.length,
-          }}
-        />
+        {/* Renderizado condicional de componentes por pestaña */}
+        <div className="tab-content">
+          {tab === 'resumen' && <ResumenKPIs mrr={mrr} flota={flota} empresas={empresas} />}
+          {tab === 'suscripciones' && (
+            <SuscripcionesTable empresas={empresas} onCambio={cargarOverview} />
+          )}
+          {tab === 'facturacion' && (
+            <FacturacionTable facturacionRiesgo={facturacionRiesgo} onRefresh={cargarOverview} />
+          )}
+          {tab === 'flota' && (
+            <FlotaTable dispositivos={flota} maquinasMudas={maquinasMudas} onCambio={cargarOverview} />
+          )}
+          {tab === 'alertas' && (
+            <AlertasTable alertasCriticas={alertasCriticas} onRefresh={cargarOverview} />
+          )}
+          {tab === 'usuarios' && (
+            <UsuariosPorEmpresa usuarios={usuarios} onCambio={cargarOverview} />
+          )}
+        </div>
 
-        {/* CONTENIDO POR PESTAÑA */}
-        {tab === 'resumen' && <ResumenKPIs mrr={mrr} flota={flota} />}
-        {tab === 'suscripciones' && (
-          <SuscripcionesTable empresas={empresas} onCambio={cargarOverview} />
-        )}
-        {tab === 'facturacion' && <FacturacionTable facturacionRiesgo={facturacionRiesgo} />}
-        {tab === 'flota' && <FlotaTable maquinasMudas={maquinasMudas} onCambio={cargarOverview} />}
-        {tab === 'alertas' && <AlertasTable alertasCriticas={alertasCriticas} />}
-        {tab === 'usuarios' && <UsuariosPorEmpresa usuarios={usuarios} onCambio={cargarOverview} />}
-
-        {/* CARRUSEL */}
+        {/* ✅ 3. CARRUSEL (opcional - solo si hay imágenes) */}
         {imagenesActuales.length > 0 && (
           <div className="carrusel-container">
             <div className="carrusel-slides">
@@ -200,22 +194,13 @@ const SuperAdminDashboard = () => {
               ))}
             </div>
 
-            <button
-              className="carrusel-btn prev"
-              onClick={() => setCarouselIndex((prev) =>
-                prev === 0 ? imagenesActuales.length - 1 : prev - 1
-              )}
-            >
-              ‹
-            </button>
-            <button
-              className="carrusel-btn next"
-              onClick={() => setCarouselIndex((prev) =>
-                (prev + 1) % imagenesActuales.length
-              )}
-            >
-              ›
-            </button>
+            <button className="carrusel-btn prev" onClick={() => setCarouselIndex((prev) =>
+              prev === 0 ? imagenesActuales.length - 1 : prev - 1
+            )}>‹</button>
+            
+            <button className="carrusel-btn next" onClick={() => setCarouselIndex((prev) =>
+              (prev + 1) % imagenesActuales.length
+            )}>›</button>
 
             <div className="carrusel-indicators">
               {imagenesActuales.map((_, index) => (
@@ -228,7 +213,7 @@ const SuperAdminDashboard = () => {
             </div>
           </div>
         )}
-      </main>
+      </div>
     </div>
   );
 };

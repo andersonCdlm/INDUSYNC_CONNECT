@@ -6,8 +6,6 @@ export default defineConfig({
   server: {
     host: '0.0.0.0',
     port: 5173,
-    watch: {
-      usePolling: true,
-    },
+    // Eliminado usePolling: true - causa lentitud extrema en Windows
   },
-})
+})  

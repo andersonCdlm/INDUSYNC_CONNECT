@@ -1,45 +1,127 @@
-/* ============================================================
-  Header.css — Estilos de la barra superior (INDUSYNC CONNECT)
-  Autor: Luis Anderson Tique Pinto
-  ============================================================ */
-
 .app-header {
-  background: var(--card, #ffffff);
-  border-bottom: 1px solid var(--border, #e6e9ee);
-  box-shadow: 0 1px 2px rgba(15, 27, 45, 0.05);
-  padding: 14px 28px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 24px;
+  background: #0d1b2a;
+  color: white;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+.header-left {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  position: sticky;
-  top: 0;
-  z-index: 20;
 }
-
-.header-left { display: flex; align-items: center; }
-.header-right { display: flex; align-items: center; gap: 14px; }
 
 .badge-sync {
-  color: var(--ok, #16a34a);
-  background: var(--ok-bg, #ecfdf3);
-  font-size: 12.5px;
-  font-weight: 500;
-  padding: 6px 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
   border-radius: 20px;
-}
-.badge-sync.apagado {
-  color: var(--text-muted, #6b7688);
-  background: var(--bg, #f3f5f8);
+  font-size: 13px;
+  font-weight: 500;
+  transition: all 0.3s ease;
 }
 
-.user-name { font-size: 13px; font-weight: 600; color: var(--text, #1a2433); }
+.badge-sync.activo {
+  background: rgba(16, 185, 129, 0.15);
+  color: #10b981;
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.badge-sync.inactivo {
+  background: rgba(239, 68, 68, 0.15);
+  color: #ef4444;
+  border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.user-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  padding: 8px 16px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.user-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.user-icon {
+  color: white;
+  font-size: 16px;
+}
+
+.user-details {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.user-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: white;
+  white-space: nowrap;
+}
+
+.user-company {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: #94a3b8;
+  white-space: nowrap;
+}
+
+.company-icon {
+  font-size: 10px;
+}
+
+.gear-icon {
+  color: #94a3b8;
+  cursor: pointer;
+  font-size: 16px;
+  transition: color 0.2s;
+  margin-left: 8px;
+}
+
+.gear-icon:hover {
+  color: white;
+}
 
 .btn-logout {
-  background: #fff;
-  border: 1px solid var(--border, #e6e9ee);
-  border-radius: 6px;
-  padding: 6px 12px;
-  font-size: 12.5px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  background: #ef4444;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
   cursor: pointer;
+  transition: all 0.2s;
 }
-.btn-logout:hover { border-color: #c8cfda; }
+
+.btn-logout:hover {
+  background: #dc2626;
+  transform: translateY(-1px);
+}
