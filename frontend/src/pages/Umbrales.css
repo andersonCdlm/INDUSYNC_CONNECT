@@ -1,31 +1,87 @@
-﻿.umbrales-page {
-  padding: 24px;
-  max-width: 1200px;
+﻿/* ============================================================
+   Umbrales.css — Gestión de Umbrales ADMIN_EMPRESA
+   INDUSYNC CONNECT
+   ============================================================ */
+
+/* ===== RESET Y CONTENEDOR PRINCIPAL ===== */
+.umbrales-container * {
+  box-sizing: border-box;
+}
+
+.umbrales-container {
+  padding: 24px 32px;
+  max-width: 1400px;
   margin: 0 auto;
+  width: 100%;
 }
 
-.page-header {
-  margin-bottom: 32px;
+/* ===== HEADER ESTILO DISPOSITIVOS ===== */
+.disp-header-card {
+  background: white;
+  border-radius: 12px;
+  padding: 24px 32px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  border: 1px solid #e5e7eb;
+  margin-bottom: 24px;
 }
 
-.page-header h2 {
+.disp-header-content {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.disp-header-icon {
+  font-size: 32px;
+  padding: 12px;
+  background: linear-gradient(135deg, #3b82f6, #10b981);
+  border-radius: 12px;
+  width: 64px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  flex-shrink: 0;
+}
+
+.disp-header-info {
+  flex: 1;
+  min-width: 200px;
+}
+
+.disp-header-info h1 {
   margin: 0;
-  font-size: 28px;
+  font-size: 24px;
   color: #0f172a;
+  font-weight: 700;
 }
 
-.page-header p {
+.disp-header-info p {
   margin: 4px 0 0 0;
   color: #64748b;
+  font-size: 14px;
 }
 
+.disp-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* ===== ALERTA DE ÉXITO ===== */
 .alerta-exito {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   background: #d1fae5;
   color: #065f46;
-  padding: 12px 20px;
+  padding: 10px 20px;
   border-radius: 8px;
-  margin-top: 16px;
   font-weight: 600;
+  font-size: 14px;
+  border: 1px solid #6ee7b7;
   animation: slideIn 0.3s ease;
 }
 
@@ -34,6 +90,7 @@
   to { opacity: 1; transform: translateY(0); }
 }
 
+/* ===== FORMULARIO Y GRID ===== */
 .umbrales-form {
   margin-bottom: 32px;
 }
@@ -50,13 +107,14 @@
   border-radius: 12px;
   padding: 24px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
-  border: 2px solid #e5e7eb;
-  transition: all 0.3s;
+  border: 1px solid #e5e7eb;
+  transition: all 0.3s ease;
 }
 
 .umbral-card:hover {
   border-color: #3b82f6;
   box-shadow: 0 4px 12px rgba(59, 130, 246, 0.1);
+  transform: translateY(-2px);
 }
 
 .umbral-header {
@@ -66,16 +124,41 @@
   margin-bottom: 20px;
 }
 
+/* ===== ICONOS TEMÁTICOS ===== */
 .umbral-icon {
-  font-size: 32px;
+  font-size: 24px;
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.umbral-card-temperatura .umbral-icon { 
+  background: #fee2e2; 
+  color: #dc2626; 
+}
+
+.umbral-card-presion .umbral-icon { 
+  background: #dbeafe; 
+  color: #2563eb; 
+}
+
+.umbral-card-vibracion .umbral-icon { 
+  background: #fef3c7; 
+  color: #d97706; 
 }
 
 .umbral-header h3 {
   margin: 0;
   font-size: 18px;
   color: #0f172a;
+  font-weight: 700;
 }
 
+/* ===== INPUTS ===== */
 .umbral-inputs {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -97,9 +180,12 @@
   border: 1px solid #e2e8f0;
   border-radius: 8px;
   font-size: 16px;
-  font-weight: 600;
+  font-weight: 700;
+  font-family: 'Courier New', Courier, monospace;
   text-align: center;
+  color: #0f172a;
   transition: all 0.2s;
+  box-sizing: border-box;
 }
 
 .input-group input:focus {
@@ -108,6 +194,19 @@
   box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
 }
 
+/* Eliminar flechas de los inputs numéricos - Chrome/Safari/Edge */
+.input-group input::-webkit-outer-spin-button,
+.input-group input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* Eliminar flechas de los inputs numéricos - Estándar moderno (Firefox y otros) */
+.input-group input[type="number"] {
+  appearance: textfield;
+}
+
+/* ===== BARRA DE RANGO ===== */
 .umbral-range {
   padding: 10px 0;
 }
@@ -128,6 +227,7 @@
   bottom: 0;
   background: linear-gradient(90deg, #10b981, #f59e0b, #ef4444);
   border-radius: 4px;
+  transition: all 0.3s ease;
 }
 
 .range-labels {
@@ -137,8 +237,10 @@
   font-size: 12px;
   color: #64748b;
   font-weight: 600;
+  font-family: 'Courier New', Courier, monospace;
 }
 
+/* ===== BOTÓN DE GUARDAR ===== */
 .form-actions {
   display: flex;
   justify-content: flex-end;
@@ -154,6 +256,9 @@
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .btn-guardar:hover:not(:disabled) {
@@ -165,18 +270,27 @@
 .btn-guardar:disabled {
   background: #94a3b8;
   cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
 }
 
+/* ===== CAJA DE INFORMACIÓN ===== */
 .info-umbrales {
-  background: #f8fafc;
+  background: white;
   border-left: 4px solid #3b82f6;
   padding: 20px 24px;
-  border-radius: 8px;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  border: 1px solid #e5e7eb;
 }
 
 .info-umbrales h3 {
   margin: 0 0 12px 0;
   color: #0f172a;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
 }
 
 .info-umbrales ul {
@@ -188,18 +302,43 @@
 .info-umbrales li {
   margin-bottom: 8px;
   line-height: 1.6;
+  font-size: 14px;
 }
 
 .info-umbrales strong {
   color: #0f172a;
 }
 
+/* ===== RESPONSIVE ===== */
 @media (max-width: 768px) {
+  .umbrales-container {
+    padding: 16px;
+  }
+  
+  .disp-header-content {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+  }
+  
+  .disp-header-actions {
+    width: 100%;
+  }
+  
   .umbrales-grid {
     grid-template-columns: 1fr;
   }
   
   .umbral-inputs {
     grid-template-columns: 1fr;
+  }
+  
+  .form-actions {
+    justify-content: center;
+  }
+  
+  .btn-guardar {
+    width: 100%;
+    justify-content: center;
   }
 }

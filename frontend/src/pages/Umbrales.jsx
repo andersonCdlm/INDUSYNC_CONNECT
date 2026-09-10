@@ -1,5 +1,15 @@
-﻿import React, { useState, useEffect } from 'react';
+﻿/* ============================================================
+  Umbrales.jsx — Gestión de Umbrales ADMIN_EMPRESA
+  INDUSYNC CONNECT
+  ============================================================ */
+
+import React, { useState, useEffect } from 'react';
 import axios from 'axios';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { 
+  faCog, faTemperatureHalf, faGaugeHigh, faMobileScreenButton,
+  faCheckCircle, faSpinner, faFloppyDisk, faCircleInfo
+} from '@fortawesome/free-solid-svg-icons';
 import './Umbrales.css';
 
 const API_MANAGE = 'http://localhost:3000';
@@ -41,7 +51,7 @@ const Umbrales = () => {
     const { name, value } = e.target;
     setUmbrales(prev => ({
       ...prev,
-      [name]: parseFloat(value)
+      [name]: parseFloat(value) || 0
     }));
   };
 
@@ -69,26 +79,45 @@ const Umbrales = () => {
     }
   };
 
+  // Calcular porcentajes para las barras de rango
+  const getRangePercentage = (min, max, totalMin, totalMax) => {
+    const range = totalMax - totalMin;
+    const left = ((min - totalMin) / range) * 100;
+    const right = 100 - ((max - totalMin) / range) * 100;
+    return { left: `${left}%`, right: `${right}%` };
+  };
+
   return (
-    <div className="umbrales-page">
-      <div className="page-header">
-        <div>
-          <h2>⚙️ Configuración de Umbrales</h2>
-          <p>Define los límites para las alertas de tus máquinas</p>
-        </div>
-        {guardado && (
-          <div className="alerta-exito">
-            ✅ Umbrales guardados correctamente
+    <div className="umbrales-container">
+      {/* ===== HEADER UNIFICADO ESTILO DISPOSITIVOS ===== */}
+      <div className="disp-header-card">
+        <div className="disp-header-content">
+          <div className="disp-header-icon">
+            <FontAwesomeIcon icon={faCog} />
           </div>
-        )}
+          <div className="disp-header-info">
+            <h1>Configuración de Umbrales</h1>
+            <p>Define los límites para las alertas de tus máquinas</p>
+          </div>
+          <div className="disp-header-actions">
+            {guardado && (
+              <div className="alerta-exito">
+                <FontAwesomeIcon icon={faCheckCircle} /> 
+                Umbrales guardados
+              </div>
+            )}
+          </div>
+        </div>
       </div>
 
       <form onSubmit={handleSubmit} className="umbrales-form">
         <div className="umbrales-grid">
           {/* TEMPERATURA */}
-          <div className="umbral-card">
+          <div className="umbral-card umbral-card-temperatura">
             <div className="umbral-header">
-              <span className="umbral-icon">️</span>
+              <span className="umbral-icon">
+                <FontAwesomeIcon icon={faTemperatureHalf} />
+              </span>
               <h3>Temperatura</h3>
             </div>
             <div className="umbral-inputs">
@@ -117,7 +146,7 @@ const Umbrales = () => {
               <div className="range-bar">
                 <div 
                   className="range-fill" 
-                  style={{ left: '0%', right: '0%' }}
+                  style={getRangePercentage(umbrales.temperatura_min, umbrales.temperatura_max, 0, 150)}
                 ></div>
               </div>
               <div className="range-labels">
@@ -128,9 +157,11 @@ const Umbrales = () => {
           </div>
 
           {/* PRESIÓN */}
-          <div className="umbral-card">
+          <div className="umbral-card umbral-card-presion">
             <div className="umbral-header">
-              <span className="umbral-icon">🔵</span>
+              <span className="umbral-icon">
+                <FontAwesomeIcon icon={faGaugeHigh} />
+              </span>
               <h3>Presión</h3>
             </div>
             <div className="umbral-inputs">
@@ -157,7 +188,10 @@ const Umbrales = () => {
             </div>
             <div className="umbral-range">
               <div className="range-bar">
-                <div className="range-fill"></div>
+                <div 
+                  className="range-fill"
+                  style={getRangePercentage(umbrales.presion_min, umbrales.presion_max, 0, 400)}
+                ></div>
               </div>
               <div className="range-labels">
                 <span>{umbrales.presion_min} Bar</span>
@@ -167,9 +201,11 @@ const Umbrales = () => {
           </div>
 
           {/* VIBRACIÓN */}
-          <div className="umbral-card">
+          <div className="umbral-card umbral-card-vibracion">
             <div className="umbral-header">
-              <span className="umbral-icon">📳</span>
+              <span className="umbral-icon">
+                <FontAwesomeIcon icon={faMobileScreenButton} />
+              </span>
               <h3>Vibración</h3>
             </div>
             <div className="umbral-inputs">
@@ -196,7 +232,10 @@ const Umbrales = () => {
             </div>
             <div className="umbral-range">
               <div className="range-bar">
-                <div className="range-fill"></div>
+                <div 
+                  className="range-fill"
+                  style={getRangePercentage(umbrales.vibracion_min, umbrales.vibracion_max, 0, 10)}
+                ></div>
               </div>
               <div className="range-labels">
                 <span>{umbrales.vibracion_min} g</span>
@@ -212,13 +251,17 @@ const Umbrales = () => {
             className="btn-guardar"
             disabled={loading}
           >
-            {loading ? '⏳ Guardando...' : '💾 Guardar Umbrales'}
+            <FontAwesomeIcon icon={loading ? faSpinner : faFloppyDisk} spin={loading} />
+            {loading ? ' Guardando...' : ' Guardar Umbrales'}
           </button>
         </div>
       </form>
 
       <div className="info-umbrales">
-        <h3>ℹ️ ¿Cómo funcionan los umbrales?</h3>
+        <h3>
+          <FontAwesomeIcon icon={faCircleInfo} /> 
+          ¿Cómo funcionan los umbrales?
+        </h3>
         <ul>
           <li>Si una lectura supera el <strong>máximo</strong> o cae por debajo del <strong>mínimo</strong>, se generará una alerta.</li>
           <li>Las alertas se enviarán automáticamente a los usuarios con rol de administrador.</li>

@@ -1,0 +1,687 @@
+/* ============================================================
+  Dispositivos.css — Gestión de Maquinaria
+  INDUSYNC CONNECT
+  ============================================================ */
+
+* {
+  box-sizing: border-box;
+}
+
+.dispositivos-page {
+  padding: 24px;
+  max-width: 1400px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* ===== ENCABEZADO ===== */
+.disp-header-card {
+  background: white;
+  border-radius: 12px;
+  padding: 24px 32px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  border: 1px solid #e5e7eb;
+}
+
+.disp-header-content {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.disp-header-icon {
+  font-size: 32px;
+  padding: 12px;
+  background: linear-gradient(135deg, #3b82f6, #10b981);
+  border-radius: 12px;
+  width: 64px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  flex-shrink: 0;
+}
+
+.disp-header-info {
+  flex: 1;
+  min-width: 200px;
+}
+
+.disp-header-info h1 {
+  margin: 0;
+  font-size: 24px;
+  color: #0f172a;
+  font-weight: 700;
+}
+
+.disp-header-info p {
+  margin: 4px 0 0 0;
+  color: #64748b;
+  font-size: 14px;
+}
+
+.disp-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.disp-mqtt-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  background: #d1fae5;
+  color: #065f46;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 700;
+  border: 1px solid #6ee7b7;
+}
+
+.mqtt-dot {
+  width: 8px;
+  height: 8px;
+  background: #10b981;
+  border-radius: 50%;
+  animation: mqtt-pulse 2s infinite;
+}
+
+@keyframes mqtt-pulse {
+  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4); }
+  50% { opacity: 0.7; box-shadow: 0 0 0 4px rgba(16, 185, 129, 0); }
+}
+
+.disp-btn-primary {
+  padding: 10px 20px;
+  background: #3b82f6;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-size: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.disp-btn-primary:hover {
+  background: #2563eb;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+}
+
+/* ===== FILTROS ===== */
+.disp-filtros-card {
+  background: white;
+  border-radius: 12px;
+  padding: 16px 24px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  border: 1px solid #e5e7eb;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.disp-buscador-wrapper {
+  flex: 1;
+  min-width: 250px;
+  position: relative;
+}
+
+.disp-buscador-icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 14px;
+  color: #94a3b8;
+  pointer-events: none;
+}
+
+.disp-buscador-input {
+  width: 100%;
+  padding: 10px 36px 10px 36px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 14px;
+  transition: all 0.2s;
+}
+
+.disp-buscador-input:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.disp-buscador-clear {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: #f1f5f9;
+  border: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 12px;
+  color: #64748b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+}
+
+.disp-buscador-clear:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+.disp-filtro-select {
+  padding: 10px 16px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 14px;
+  background: white;
+  cursor: pointer;
+  min-width: 180px;
+  transition: all 0.2s;
+}
+
+.disp-filtro-select:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+/* ===== TABLA ===== */
+.disp-table-card {
+  background: white;
+  border-radius: 12px;
+  padding: 24px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  border: 1px solid #e5e7eb;
+}
+
+.disp-table-responsive {
+  overflow-x: auto;
+  border-radius: 8px;
+  /* Scrollbar personalizado - ver reglas específicas abajo */
+}
+
+/* Scrollbar para Chrome, Edge, Safari (WebKit) */
+.disp-table-responsive::-webkit-scrollbar {
+  height: 8px;
+  width: 8px;
+}
+
+.disp-table-responsive::-webkit-scrollbar-track {
+  background: #f1f5f9;
+  border-radius: 4px;
+}
+
+.disp-table-responsive::-webkit-scrollbar-thumb {
+  background-color: #cbd5e1;
+  border-radius: 4px;
+  border: 2px solid #f1f5f9;
+}
+
+.disp-table-responsive::-webkit-scrollbar-thumb:hover {
+  background-color: #94a3b8;
+}
+
+/* Scrollbar para Firefox (propiedades nativas) */
+@supports (scrollbar-width: thin) {
+  .disp-table-responsive {
+    scrollbar-width: thin;
+    scrollbar-color: #cbd5e1 #f1f5f9;
+  }
+}
+
+.disp-modern-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 800px;
+}
+
+.disp-modern-table thead {
+  background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+}
+
+.disp-modern-table th {
+  text-align: left;
+  padding: 14px 16px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  border-bottom: 2px solid #e2e8f0;
+  white-space: nowrap;
+}
+
+.disp-modern-table td {
+  padding: 16px;
+  border-bottom: 1px solid #f1f5f9;
+  font-size: 14px;
+  color: #334155;
+  vertical-align: middle;
+}
+
+/* ===== FILAS CLICKEABLES ===== */
+.disp-row-clickable {
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.disp-row-clickable:hover {
+  background: #eff6ff !important;
+  transform: translateX(4px);
+}
+
+.disp-modern-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* Celdas especiales */
+.disp-equipo-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.disp-equipo-codigo {
+  font-family: 'Courier New', monospace;
+  font-weight: 700;
+  color: #0f172a;
+  font-size: 15px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.disp-equipo-id {
+  font-size: 11px;
+  color: #94a3b8;
+  font-family: 'Courier New', monospace;
+}
+
+.disp-nombre-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.disp-nombre-cell strong {
+  color: #0f172a;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.disp-nombre-cell span,
+.disp-ubicacion {
+  color: #64748b;
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* ===== BADGE DE ESTADO ===== */
+.disp-estado-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.disp-estado-badge.activo {
+  background: #d1fae5;
+  color: #065f46;
+  border: 1px solid #6ee7b7;
+}
+
+.disp-estado-badge.inactivo {
+  background: #fee2e2;
+  color: #991b1b;
+  border: 1px solid #fecaca;
+}
+
+.disp-estado-badge.mantenimiento {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fde68a;
+}
+
+.estado-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.disp-estado-badge.activo .estado-dot {
+  animation: mqtt-pulse 2s infinite;
+}
+
+/* ===== SENSOR TEMPERATURA ===== */
+.disp-sensor-value {
+  font-family: 'Courier New', monospace;
+  font-weight: 700;
+  font-size: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+
+.disp-sensor-value.temp-normal {
+  color: #059669;
+  background: #d1fae5;
+}
+
+.disp-sensor-value.temp-media {
+  color: #d97706;
+  background: #fef3c7;
+}
+
+.disp-sensor-value.temp-alta {
+  color: #dc2626;
+  background: #fee2e2;
+}
+
+.disp-sensor-value.sin-dato {
+  color: #94a3b8;
+  background: #f1f5f9;
+}
+
+/* ===== CELDA DE TIEMPO ===== */
+.disp-time-cell {
+  color: #64748b;
+  font-size: 13px;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.disp-time-icon {
+  font-size: 14px;
+  color: #94a3b8;
+}
+
+/* ===== BOTONES DE ACCIÓN ===== */
+.disp-action-buttons {
+  display: flex;
+  gap: 6px;
+}
+
+.disp-btn-ver,
+.disp-btn-editar,
+.disp-btn-eliminar {
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 13px;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.disp-btn-ver {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+.disp-btn-ver:hover {
+  background: #3b82f6;
+  color: white;
+  transform: scale(1.1);
+}
+
+.disp-btn-editar {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.disp-btn-editar:hover {
+  background: #f59e0b;
+  color: white;
+  transform: scale(1.1);
+}
+
+.disp-btn-eliminar {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.disp-btn-eliminar:hover {
+  background: #ef4444;
+  color: white;
+  transform: scale(1.1);
+}
+
+/* ===== EMPTY STATE ===== */
+.disp-empty-state {
+  text-align: center;
+  padding: 48px 24px;
+  color: #94a3b8;
+}
+
+.disp-empty-icon {
+  font-size: 48px;
+  margin-bottom: 12px;
+  opacity: 0.5;
+  color: #cbd5e1;
+  display: flex;
+  justify-content: center;
+}
+
+.disp-empty-state p {
+  margin: 0 0 16px 0;
+  font-size: 14px;
+}
+
+/* ===== LOADING & ERROR ===== */
+.disp-loading,
+.disp-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 400px;
+  gap: 16px;
+  color: #64748b;
+}
+
+.disp-spinner {
+  width: 48px;
+  height: 48px;
+  border: 4px solid #e2e8f0;
+  border-top-color: #3b82f6;
+  border-radius: 50%;
+  animation: disp-spin 1s linear infinite;
+}
+
+@keyframes disp-spin {
+  to { transform: rotate(360deg); }
+}
+
+.disp-error button {
+  padding: 10px 20px;
+  background: #3b82f6;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: all 0.2s;
+}
+
+.disp-error button:hover {
+  background: #2563eb;
+}
+
+/* ===== PAGINACIÓN ===== */
+.disp-pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 16px;
+  border-top: 2px solid #f1f5f9;
+  margin-top: 20px;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.disp-pagination-info {
+  font-size: 13px;
+  color: #64748b;
+  font-weight: 500;
+}
+
+.disp-pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.disp-items-per-page {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #475569;
+  font-weight: 500;
+}
+
+.disp-items-per-page select {
+  padding: 6px 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  font-size: 13px;
+  background: white;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.disp-items-per-page select:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.disp-pagination-buttons {
+  display: flex;
+  gap: 4px;
+}
+
+.disp-page-btn {
+  padding: 8px 12px;
+  border: 1px solid #e2e8f0;
+  background: white;
+  color: #475569;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  transition: all 0.2s;
+  min-width: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.disp-page-btn:hover:not(:disabled) {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+  transform: translateY(-2px);
+}
+
+.disp-page-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.disp-page-btn.active {
+  background: #3b82f6;
+  color: white;
+  border-color: #3b82f6;
+}
+
+.disp-page-btn.active:hover {
+  background: #2563eb;
+  border-color: #2563eb;
+}
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 1024px) {
+  .disp-header-content {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+  }
+  
+  .disp-header-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+
+@media (max-width: 768px) {
+  .dispositivos-page {
+    padding: 16px;
+  }
+  
+  .disp-filtros-card {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  
+  .disp-buscador-wrapper,
+  .disp-filtro-select {
+    width: 100%;
+  }
+  
+  .disp-action-buttons {
+    flex-direction: row;
+  }
+  
+  .disp-pagination {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  
+  .disp-pagination-controls {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  
+  .disp-pagination-buttons {
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  
+  .disp-items-per-page {
+    justify-content: center;
+  }
+}
