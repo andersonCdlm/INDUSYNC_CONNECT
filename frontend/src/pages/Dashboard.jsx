@@ -6,6 +6,14 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { 
+  faSync, faDesktop, faCog, faExclamationTriangle, faTools, faWrench,
+  faBell, faChartBar, faThermometerHalf, faSun, faSnowflake,
+  faCircle, faInbox, faClock, faMicrochip, faMapMarkerAlt,
+  faCheckCircle, faExclamationCircle, faInfoCircle, faServer,
+  faArrowUp, faArrowDown, faChartLine
+} from '@fortawesome/free-solid-svg-icons';
 import './Dashboard.css';
 
 const API_MANAGE = 'http://localhost:3000';
@@ -146,7 +154,7 @@ const KPICard = ({ icon, title, value, subtitle, trend, trendUp, color }) => (
       <div className="kpi-footer">
         {trend && (
           <span className={`kpi-trend ${trendUp ? 'up' : 'down'}`}>
-            {trendUp ? '↑' : '↓'} {trend}
+            <FontAwesomeIcon icon={trendUp ? faArrowUp : faArrowDown} size="xs" /> {trend}
           </span>
         )}
         <small className="kpi-subtitle">{subtitle}</small>
@@ -249,25 +257,71 @@ const Dashboard = () => {
 
   return (
     <div className="dashboard-container">
-      <div className="page-header">
-        <div>
-          <h2>Panel de Control</h2>
-          <p>Monitoreo y sincronización de activos industriales en tiempo real</p>
-        </div>
-        <div className="page-actions">
-          <button className="btn-refresh" title="Actualizar datos" onClick={() => window.location.reload()}>
-            🔄 Actualizar
-          </button>
+      {/* HEADER ESTILO DISPOSITIVOS */}
+      <div className="disp-header-card">
+        <div className="disp-header-content">
+          <div className="disp-header-icon">
+            <FontAwesomeIcon icon={faChartLine} />
+          </div>
+          <div className="disp-header-info">
+            <h1>Panel de Control</h1>
+            <p>Monitoreo y sincronización de activos industriales en tiempo real</p>
+          </div>
+          <div className="disp-header-actions">
+            <span className="disp-mqtt-badge">
+              <span className="mqtt-dot"></span>
+              Sincronización activa
+            </span>
+            <button className="disp-btn-primary" onClick={() => window.location.reload()}>
+              <FontAwesomeIcon icon={faSync} /> Actualizar
+            </button>
+          </div>
         </div>
       </div>
 
       {/* KPI Cards */}
       <section className="kpis-grid">
-        <KPICard icon="🖥️" title="Equipos Conectados" value={kpis.totalDevices} subtitle={`${kpis.activeDevices} activos hoy`} trend={`${kpis.activeDevices} nuevos`} trendUp={true} color="azul" />
-        <KPICard icon="⚙️" title="Disponibilidad" value={`${kpis.availability}%`} subtitle="últimos 30 días" trend={kpis.availability >= 95 ? 'Excelente' : 'Normal'} trendUp={kpis.availability >= 95} color="verde" />
-        <KPICard icon="⚠️" title="Alertas Activas" value={kpis.pendingAlerts} subtitle="requieren atención" trend={kpis.pendingAlerts > 0 ? `${kpis.pendingAlerts} pendientes` : 'Sin alertas'} trendUp={kpis.pendingAlerts === 0} color="naranja" />
-        <KPICard icon="🛠️" title="MTTR Promedio" value={kpis.mttr != null ? `${Number(kpis.mttr).toFixed(1)} h` : '—'} subtitle={kpis.mttr != null ? 'tiempo de reparación' : 'sin datos'} color="morado" />
-        <KPICard icon="🔧" title="MTBF Promedio" value={kpis.mtbf != null ? `${Number(kpis.mtbf).toFixed(0)} h` : '—'} subtitle={kpis.mtbf != null ? 'entre fallas' : 'sin datos'} color="morado" />
+        <KPICard 
+          icon={<FontAwesomeIcon icon={faDesktop} />} 
+          title="Equipos Conectados" 
+          value={kpis.totalDevices} 
+          subtitle={`${kpis.activeDevices} activos hoy`} 
+          trend={`${kpis.activeDevices} nuevos`} 
+          trendUp={true} 
+          color="azul" 
+        />
+        <KPICard 
+          icon={<FontAwesomeIcon icon={faCog} />} 
+          title="Disponibilidad" 
+          value={`${kpis.availability}%`} 
+          subtitle="últimos 30 días" 
+          trend={kpis.availability >= 95 ? 'Excelente' : 'Normal'} 
+          trendUp={kpis.availability >= 95} 
+          color="verde" 
+        />
+        <KPICard 
+          icon={<FontAwesomeIcon icon={faExclamationTriangle} />} 
+          title="Alertas Activas" 
+          value={kpis.pendingAlerts} 
+          subtitle="requieren atención" 
+          trend={kpis.pendingAlerts > 0 ? `${kpis.pendingAlerts} pendientes` : 'Sin alertas'} 
+          trendUp={kpis.pendingAlerts === 0} 
+          color="naranja" 
+        />
+        <KPICard 
+          icon={<FontAwesomeIcon icon={faTools} />} 
+          title="MTTR Promedio" 
+          value={kpis.mttr != null ? `${Number(kpis.mttr).toFixed(1)} h` : '—'} 
+          subtitle={kpis.mttr != null ? 'tiempo de reparación' : 'sin datos'} 
+          color="morado" 
+        />
+        <KPICard 
+          icon={<FontAwesomeIcon icon={faWrench} />} 
+          title="MTBF Promedio" 
+          value={kpis.mtbf != null ? `${Number(kpis.mtbf).toFixed(0)} h` : '—'} 
+          subtitle={kpis.mtbf != null ? 'entre fallas' : 'sin datos'} 
+          color="morado" 
+        />
       </section>
 
       {/* Gráficos en UNA SOLA FILA de 3 columnas */}
@@ -329,7 +383,7 @@ const Dashboard = () => {
       <section className="info-grid">
         <div className="card">
           <div className="card-head">
-            <h4>🔔 Eventos Recientes</h4>
+            <h4><FontAwesomeIcon icon={faBell} /> Eventos Recientes</h4>
             <span className="chip chip-pulse">tiempo real</span>
           </div>
           <ul className="eventos-list">
@@ -338,14 +392,16 @@ const Dashboard = () => {
               .map((a, i) => {
                 const severity = String(a.severidad || '').toUpperCase();
                 const iconClass = severity.includes('CRIT') ? 'rojo' : severity.includes('ALTA') ? 'naranja' : 'azul';
+                const icon = severity.includes('CRIT') ? faExclamationCircle : severity.includes('ALTA') ? faExclamationTriangle : faInfoCircle;
+                
                 return (
                   <li key={a.id || i} className="evento-item">
                     <span className={`evento-icon ${iconClass}`}>
-                      {severity.includes('CRIT') ? '🔴' : severity.includes('ALTA') ? '🟠' : '🔵'}
+                      <FontAwesomeIcon icon={icon} />
                     </span>
                     <div className="evento-content">
                       <p className="evento-title">{a.descripcion || a.mensaje || a.tipo || 'Evento de sistema'}</p>
-                      <small className="evento-time">{timeAgo(a.fecha || a.timestamp_alerta)}</small>
+                      <small className="evento-time"><FontAwesomeIcon icon={faClock} size="xs" /> {timeAgo(a.fecha || a.timestamp_alerta)}</small>
                     </div>
                   </li>
                 );
@@ -355,7 +411,7 @@ const Dashboard = () => {
 
         <div className="card">
           <div className="card-head">
-            <h4>📊 Estado de Equipos</h4>
+            <h4><FontAwesomeIcon icon={faChartBar} /> Estado de Equipos</h4>
             <span className="chip">{devices.length} dispositivos</span>
           </div>
           <div className="mini-bars">
@@ -380,8 +436,8 @@ const Dashboard = () => {
       {/* Tabla de Equipos Conectados - MEJORADA */}
       <section className="equipos-table-card">
         <div className="table-header">
-          <h3>🖥️ Estado de Equipos Conectados</h3>
-          <span className="mqtt-badge">MQTT Activo</span>
+          <h3><FontAwesomeIcon icon={faDesktop} /> Estado de Equipos Conectados</h3>
+          <span className="mqtt-badge"><FontAwesomeIcon icon={faServer} /> MQTT Activo</span>
         </div>
         
         <div className="table-responsive">
@@ -399,7 +455,7 @@ const Dashboard = () => {
               {devices.map(d => {
                 const temp = d.temperatura != null ? Number(d.temperatura) : 0;
                 const tempClass = temp >= 90 ? 'temp-alta' : temp >= 60 ? 'temp-media' : 'temp-normal';
-                const tempIcon = temp >= 90 ? '🌡️' : temp >= 60 ? '☀️' : '❄️';
+                const tempIcon = temp >= 90 ? faThermometerHalf : temp >= 60 ? faSun : faSnowflake;
                 const estado = estadoClase(d.estado || d.status);
                 
                 return (
@@ -410,30 +466,31 @@ const Dashboard = () => {
                   >
                     <td>
                       <div className="equipo-cell">
-                        <span className="equipo-code">{d.codigo || `ESP-${(d.id || 0).toString().padStart(3, '0')}`}</span>
+                        <span className="equipo-code"><FontAwesomeIcon icon={faMicrochip} /> {d.codigo || `ESP-${(d.id || 0).toString().padStart(3, '0')}`}</span>
                         <span className="equipo-id">ID: {d.id_dispositivo || d.id}</span>
                       </div>
                     </td>
                     <td>
                       <div className="ubicacion-cell">
                         <span className="ubicacion-nombre">{d.nombre || d.name || 'Sin nombre'}</span>
-                        {d.ubicacion && <span className="ubicacion-detalles">{d.ubicacion}</span>}
+                        {d.ubicacion && <span className="ubicacion-detalles"><FontAwesomeIcon icon={faMapMarkerAlt} size="xs" /> {d.ubicacion}</span>}
                       </div>
                     </td>
                     <td>
                       <span className={`estado-badge ${estado}`}>
+                        <FontAwesomeIcon icon={estado === 'activo' ? faCheckCircle : estado === 'mantenimiento' ? faTools : faCircle} size="xs" /> 
                         {String(d.estado || d.status || '—').toUpperCase()}
                       </span>
                     </td>
                     <td>
                       <span className={`temp-cell ${tempClass}`}>
-                        <span className="temp-icon">{tempIcon}</span>
+                        <FontAwesomeIcon icon={tempIcon} size="sm" />
                         {temp ? `${temp}°C` : '--'}
                       </span>
                     </td>
                     <td>
                       <span className="time-cell">
-                        <span className="time-icon">🕐</span>
+                        <FontAwesomeIcon icon={faClock} size="sm" />
                         {timeAgo(d.ultima_conexion || d.ultimaConexion)}
                       </span>
                     </td>
@@ -445,7 +502,7 @@ const Dashboard = () => {
                 <tr>
                   <td colSpan="5">
                     <div className="empty-state">
-                      <div className="empty-state-icon">📭</div>
+                      <div className="empty-state-icon"><FontAwesomeIcon icon={faInbox} size="3x" /></div>
                       <p>No hay equipos conectados actualmente</p>
                     </div>
                   </td>

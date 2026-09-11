@@ -1,10 +1,17 @@
 /* ============================================================
-  HojaDeVida.jsx — Ajustado al estilo Dashboard
-  Autor: Luis Anderson Tique Pinto
+  HojaDeVida.jsx — Dashboard con Iconos Font Awesome
   ============================================================ */
 import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { 
+  faTruck, faWrench, faTools, faCog, faClipboardList,
+  faThermometerHalf, faCircle, faBroadcastTower, faSatelliteDish,
+  faSearch, faEdit, faTrash, faArrowRight, faInbox, faCheckCircle,
+  faBell, faHourglassHalf, faChartLine, faExclamationTriangle,
+  faTachometerAlt, faIndustry, faCalendarAlt, faUser, faPlus, faBuilding, faClock
+} from '@fortawesome/free-solid-svg-icons';
 import './HojaDeVida.css';
 
 const API_MANAGE = 'http://localhost:3000';
@@ -232,17 +239,21 @@ const HojaDeVida = () => {
       {/* ENCABEZADO DE LA MÁQUINA */}
       <div className="hv-header-card">
         <div className="hv-header-content">
-          <div className="hv-icon-box">🚛</div>
+          <div className="hv-icon-box">
+            <FontAwesomeIcon icon={faTruck} size="2x" />
+          </div>
           <div className="hv-info">
             <h1 className="hv-maquina-nombre">{equipo.nombre}</h1>
-            <p className="hv-maquina-codigo">{equipo.codigo} · {equipo.ubicacion}</p>
-            {equipo.empresa && <p className="hv-maquina-empresa">🏢 {equipo.empresa}</p>}
+            <p className="hv-maquina-codigo">
+              <FontAwesomeIcon icon={faIndustry} /> {equipo.codigo} · {equipo.ubicacion}
+            </p>
+            {equipo.empresa && <p className="hv-maquina-empresa"><FontAwesomeIcon icon={faBuilding} /> {equipo.empresa}</p>}
             <span className={`hv-estado-badge ${String(equipo.estado).toUpperCase().includes('ACTIV') ? 'activo' : 'inactivo'}`}>
-              {String(equipo.estado || '—').toUpperCase()}
+              <FontAwesomeIcon icon={faCircle} size="xs" /> {String(equipo.estado || '—').toUpperCase()}
             </span>
           </div>
           <button className="hv-btn-volver" onClick={() => navigate('/dashboard')}>
-            ← Volver al Dashboard
+            <FontAwesomeIcon icon={faArrowRight} rotation={180} /> Volver al Dashboard
           </button>
         </div>
       </div>
@@ -250,7 +261,7 @@ const HojaDeVida = () => {
       {/* KPIs DE CONFIABILIDAD */}
       <section className="hv-kpis-grid">
         <div className="hv-kpi-card hv-kpi-morado">
-          <div className="hv-kpi-icon">🔧</div>
+          <div className="hv-kpi-icon"><FontAwesomeIcon icon={faWrench} /></div>
           <div className="hv-kpi-content">
             <p className="hv-kpi-label">MTBF</p>
             <h3 className="hv-kpi-value">{kpis?.mtbf_horas != null ? `${Number(kpis.mtbf_horas).toFixed(0)} h` : '—'}</h3>
@@ -259,7 +270,7 @@ const HojaDeVida = () => {
         </div>
         
         <div className="hv-kpi-card hv-kpi-morado">
-          <div className="hv-kpi-icon">🛠️</div>
+          <div className="hv-kpi-icon"><FontAwesomeIcon icon={faTools} /></div>
           <div className="hv-kpi-content">
             <p className="hv-kpi-label">MTTR</p>
             <h3 className="hv-kpi-value">{kpis?.mttr_horas != null ? `${Number(kpis.mttr_horas).toFixed(1)} h` : '—'}</h3>
@@ -268,7 +279,7 @@ const HojaDeVida = () => {
         </div>
         
         <div className="hv-kpi-card hv-kpi-verde">
-          <div className="hv-kpi-icon">⚙️</div>
+          <div className="hv-kpi-icon"><FontAwesomeIcon icon={faCog} /></div>
           <div className="hv-kpi-content">
             <p className="hv-kpi-label">DISPONIBILIDAD 90D</p>
             <h3 className="hv-kpi-value">{kpis?.disponibilidad_90d != null ? `${Number(kpis.disponibilidad_90d).toFixed(1)}%` : '—'}</h3>
@@ -277,7 +288,7 @@ const HojaDeVida = () => {
         </div>
         
         <div className="hv-kpi-card hv-kpi-naranja">
-          <div className="hv-kpi-icon"></div>
+          <div className="hv-kpi-icon"><FontAwesomeIcon icon={faClipboardList} /></div>
           <div className="hv-kpi-content">
             <p className="hv-kpi-label">OTS ABIERTAS</p>
             <h3 className="hv-kpi-value">{kpis?.ot_abiertas ?? 0}</h3>
@@ -289,40 +300,40 @@ const HojaDeVida = () => {
       {/* TELEMETRÍA EN VIVO */}
       <section className="hv-kpis-grid">
         <div className="hv-kpi-card hv-kpi-azul">
-          <div className="hv-kpi-icon">️</div>
+          <div className="hv-kpi-icon"><FontAwesomeIcon icon={faThermometerHalf} /></div>
           <div className="hv-kpi-content">
             <p className="hv-kpi-label">TEMPERATURA</p>
             <h3 className={`hv-kpi-value ${equipo.temperatura >= 90 ? 'temp-alta' : equipo.temperatura >= 60 ? 'temp-media' : 'temp-normal'}`}>
               {equipo.temperatura != null ? `${Number(equipo.temperatura).toFixed(1)}°C` : '--'}
             </h3>
-            <small>{timeAgo(equipo.ultima_lectura)}</small>
+            <small><FontAwesomeIcon icon={faClock} /> {timeAgo(equipo.ultima_lectura)}</small>
           </div>
         </div>
         
         <div className="hv-kpi-card hv-kpi-azul">
-          <div className="hv-kpi-icon">🔵</div>
+          <div className="hv-kpi-icon"><FontAwesomeIcon icon={faTachometerAlt} /></div>
           <div className="hv-kpi-content">
             <p className="hv-kpi-label">PRESIÓN</p>
             <h3 className="hv-kpi-value">{equipo.presion != null ? `${Number(equipo.presion).toFixed(0)} Bar` : '--'}</h3>
-            <small>{timeAgo(equipo.ultima_lectura)}</small>
+            <small><FontAwesomeIcon icon={faClock} /> {timeAgo(equipo.ultima_lectura)}</small>
           </div>
         </div>
         
         <div className="hv-kpi-card hv-kpi-azul">
-          <div className="hv-kpi-icon">📳</div>
+          <div className="hv-kpi-icon"><FontAwesomeIcon icon={faBroadcastTower} /></div>
           <div className="hv-kpi-content">
             <p className="hv-kpi-label">VIBRACIÓN</p>
             <h3 className="hv-kpi-value">{equipo.vibracion != null ? `${Number(equipo.vibracion).toFixed(2)} g` : '--'}</h3>
-            <small>{timeAgo(equipo.ultima_lectura)}</small>
+            <small><FontAwesomeIcon icon={faClock} /> {timeAgo(equipo.ultima_lectura)}</small>
           </div>
         </div>
         
         <div className="hv-kpi-card hv-kpi-verde">
-          <div className="hv-kpi-icon">📡</div>
+          <div className="hv-kpi-icon"><FontAwesomeIcon icon={faSatelliteDish} /></div>
           <div className="hv-kpi-content">
             <p className="hv-kpi-label">ÚLTIMA CONEXIÓN</p>
             <h3 className="hv-kpi-value">{timeAgo(equipo.ultima_conexion)}</h3>
-            <small>instalada: {equipo.fecha_instalacion ? new Date(equipo.fecha_instalacion).toLocaleDateString() : '—'}</small>
+            <small><FontAwesomeIcon icon={faCalendarAlt} /> instalada: {equipo.fecha_instalacion ? new Date(equipo.fecha_instalacion).toLocaleDateString() : '—'}</small>
           </div>
         </div>
       </section>
@@ -330,15 +341,18 @@ const HojaDeVida = () => {
       {/* HISTORIAL DE MANTENIMIENTOS */}
       <section className="hv-table-card">
         <div className="hv-table-header">
-          <h2>📋 Historial de Mantenimientos</h2>
+          <h2><FontAwesomeIcon icon={faClipboardList} /> Historial de Mantenimientos</h2>
           <div className="hv-table-actions">
-            <input
-              type="text"
-              placeholder="🔍 Buscar..."
-              value={busquedaMantenimientos}
-              onChange={(e) => setBusquedaMantenimientos(e.target.value)}
-              className="hv-buscador"
-            />
+            <div className="hv-search-box">
+              <FontAwesomeIcon icon={faSearch} />
+              <input
+                type="text"
+                placeholder="Buscar..."
+                value={busquedaMantenimientos}
+                onChange={(e) => setBusquedaMantenimientos(e.target.value)}
+                className="hv-buscador"
+              />
+            </div>
             <select
               value={filtroEstadoMantenimiento}
               onChange={(e) => setFiltroEstadoMantenimiento(e.target.value)}
@@ -350,7 +364,7 @@ const HojaDeVida = () => {
               <option value="CERRADA">Cerrada</option>
             </select>
             <button className="hv-btn-primary" onClick={() => { setEditMode(false); setFormData({ tipo_mantenimiento: 'CORRECTIVO', tecnico_responsable: '', descripcion_trabajo: '' }); setShowModal(true); }}>
-              + Nueva OT
+              <FontAwesomeIcon icon={faPlus} /> Nueva OT
             </button>
           </div>
         </div>
@@ -373,21 +387,27 @@ const HojaDeVida = () => {
                   <td><span className="hv-badge-tipo">{m.tipo || m.tipo_mantenimiento || '—'}</span></td>
                   <td><span className={`hv-estado-badge ${m.estado === 'CERRADA' ? 'cerrada' : m.estado === 'EN_PROGRESO' ? 'progreso' : 'abierta'}`}>{m.estado || '—'}</span></td>
                   <td>{m.fecha_inicio ? new Date(m.fecha_inicio).toLocaleDateString() : '—'}</td>
-                  <td>{m.tecnico_responsable || '—'}</td>
+                  <td>{m.tecnico_responsable || <span className="text-muted"><FontAwesomeIcon icon={faUser} /> —</span>}</td>
                   <td className="hv-descripcion-cell">{m.descripcion || m.descripcion_trabajo || m.detalle || '—'}</td>
                   <td>
                     <div className="hv-action-buttons">
                       {m.estado !== 'CERRADA' && (<>
-                        <button className="hv-btn-editar" onClick={() => handleEditarOT(m)} title="Editar">✏️</button>
-                        <button className="hv-btn-eliminar" onClick={() => handleEliminarOT(m.id_mantenimiento)} title="Eliminar">🗑️</button>
-                        <button className="hv-btn-avanzar" onClick={() => handleAvanzarOT(m.id_mantenimiento)} title="Avanzar">→</button>
+                        <button className="hv-btn-editar" onClick={() => handleEditarOT(m)} title="Editar">
+                          <FontAwesomeIcon icon={faEdit} />
+                        </button>
+                        <button className="hv-btn-eliminar" onClick={() => handleEliminarOT(m.id_mantenimiento)} title="Eliminar">
+                          <FontAwesomeIcon icon={faTrash} />
+                        </button>
+                        <button className="hv-btn-avanzar" onClick={() => handleAvanzarOT(m.id_mantenimiento)} title="Avanzar">
+                          <FontAwesomeIcon icon={faArrowRight} />
+                        </button>
                       </>)}
                     </div>
                   </td>
                 </tr>
               ))}
               {!mantenimientosPaginados.length && (
-                <tr><td colSpan="6"><div className="hv-empty-state"><div className="hv-empty-icon">📭</div><p>No se encontraron mantenimientos</p></div></td></tr>
+                <tr><td colSpan="6"><div className="hv-empty-state"><div className="hv-empty-icon"><FontAwesomeIcon icon={faInbox} size="3x" /></div><p>No se encontraron mantenimientos</p></div></td></tr>
               )}
             </tbody>
           </table>
@@ -401,9 +421,12 @@ const HojaDeVida = () => {
       {/* HISTORIAL DE ALERTAS */}
       <section className="hv-table-card">
         <div className="hv-table-header">
-          <h2>🔔 Historial de Alertas y Conexiones</h2>
+          <h2><FontAwesomeIcon icon={faBell} /> Historial de Alertas y Conexiones</h2>
           <div className="hv-table-actions">
-            <input type="text" placeholder="🔍 Buscar..." value={busquedaAlertas} onChange={(e) => setBusquedaAlertas(e.target.value)} className="hv-buscador" />
+            <div className="hv-search-box">
+              <FontAwesomeIcon icon={faSearch} />
+              <input type="text" placeholder="Buscar..." value={busquedaAlertas} onChange={(e) => setBusquedaAlertas(e.target.value)} className="hv-buscador" />
+            </div>
             <select value={filtroSeveridad} onChange={(e) => setFiltroSeveridad(e.target.value)} className="hv-filtro">
               <option value="TODAS">Todas las severidades</option>
               <option value="CRITICA">Crítica</option>
@@ -417,47 +440,58 @@ const HojaDeVida = () => {
           <table className="hv-modern-table">
             <thead>
               <tr>
-                <th>Tipo</th>
-                <th>Valor</th>
-                <th>Severidad</th>
-                <th>Fecha/Hora Inicio</th>
-                <th>Fecha/Hora Fin</th>
-                <th>Duración</th>
-                <th>Descripción</th>
+                <th style={{width: '10%'}}>Tipo</th>
+                <th style={{width: '10%'}}>Valor</th>
+                <th style={{width: '10%'}}>Severidad</th>
+                <th style={{width: '15%'}}>Fecha/Hora Inicio</th>
+                <th style={{width: '15%'}}>Fecha/Hora Fin</th>
+                <th style={{width: '40%'}}>Descripción</th>
               </tr>
             </thead>
             <tbody>
               {alertasPaginadas.map((a, i) => {
                 const inicio = a.fecha_inicio || a.timestamp_inicio || a.fecha || a.timestamp_alerta;
                 const fin = a.fecha_fin || a.timestamp_fin;
-
-                let duracion = 'En progreso';
-                if (fin && inicio) {
-                  const diffMs = new Date(fin).getTime() - new Date(inicio).getTime();
-                  if (!isNaN(diffMs) && diffMs >= 0) {
-                    const diffSec = Math.floor(diffMs / 1000);
-                    const diffMin = Math.floor(diffSec / 60);
-                    const diffHours = Math.floor(diffMin / 60);
-                    if (diffHours > 0) duracion = `${diffHours}h ${diffMin % 60}m`;
-                    else if (diffMin > 0) duracion = `${diffMin}m ${diffSec % 60}s`;
-                    else duracion = `${diffSec}s`;
-                  }
-                }
+                const estaCerrada = !!fin;
 
                 return (
-                  <tr key={a.id_alerta || a.id || i}>
+                  <tr key={a.id_alerta || a.id || i} className={estaCerrada ? 'alerta-cerrada' : 'alerta-activa'}>
                     <td><span className="hv-badge-tipo">{a.tipo_alerta || a.tipo || '—'}</span></td>
                     <td><span className="hv-valor-badge">{a.valor_lectura ?? a.valor ?? '—'}</span></td>
-                    <td><span className={`hv-severidad-badge ${String(a.severidad).toLowerCase()}`}>{a.severidad === 'CRITICA' ? '🔴' : a.severidad === 'ALTA' ? '🟠' : '🟡'} {a.severidad || '—'}</span></td>
-                    <td className="hv-fecha-hora-cell">{inicio ? (<><div className="hv-fecha-line">{formatDate(inicio)}</div><div className="hv-hora-line">{formatTime(inicio)}</div></>) : '—'}</td>
-                    <td className="hv-fecha-hora-cell">{fin ? (<><div className="hv-fecha-line">{formatDate(fin)}</div><div className="hv-hora-line">{formatTime(fin)}</div></>) : '—'}</td>
-                    <td className="hv-duracion-cell"><span className={`hv-duracion-badge ${duracion === 'En progreso' ? 'en-progreso' : ''}`}>{duracion}</span></td>
+                    <td><span className={`hv-severidad-badge ${String(a.severidad).toLowerCase()}`}>
+                      <FontAwesomeIcon icon={faExclamationTriangle} /> {a.severidad || '—'}
+                    </span></td>
+                    
+                    <td className="hv-fecha-hora-cell">
+                      {inicio ? (
+                        <>
+                          <div className="hv-fecha-line">{formatDate(inicio)}</div>
+                          <div className="hv-hora-line">{formatTime(inicio)}</div>
+                        </>
+                      ) : '—'}
+                    </td>
+                    
+                    <td className="hv-fecha-hora-cell">
+                      {fin ? (
+                        <>
+                          <div className="hv-fecha-line hv-fecha-cierre">{formatDate(fin)}</div>
+                          <div className="hv-hora-line hv-hora-cierre">{formatTime(fin)}</div>
+                        </>
+                      ) : inicio ? (
+                        <span className="en-progreso-compact">
+                          <FontAwesomeIcon icon={faHourglassHalf} /> En curso desde {formatDate(inicio)} {formatTime(inicio)}
+                        </span>
+                      ) : (
+                        <span className="text-muted">—</span>
+                      )}
+                    </td>
+                    
                     <td className="hv-descripcion-cell">{a.descripcion || '—'}</td>
                   </tr>
                 );
               })}
               {!alertasPaginadas.length && (
-                <tr><td colSpan="7"><div className="hv-empty-state"><div className="hv-empty-icon">✅</div><p>No hay alertas registradas</p></div></td></tr>
+                <tr><td colSpan="6"><div className="hv-empty-state"><div className="hv-empty-icon"><FontAwesomeIcon icon={faCheckCircle} size="3x" /></div><p>No hay alertas registradas</p></div></td></tr>
               )}
             </tbody>
           </table>
@@ -473,7 +507,7 @@ const HojaDeVida = () => {
         <div className="hv-modal-overlay" onClick={() => setShowModal(false)}>
           <div className="hv-modal-content" onClick={(e) => e.stopPropagation()}>
             <div className="hv-modal-header">
-              <h3>{editMode ? '✏️ Editar Orden de Trabajo' : '➕ Nueva Orden de Trabajo'}</h3>
+              <h3>{editMode ? <><FontAwesomeIcon icon={faEdit} /> Editar Orden de Trabajo</> : <><FontAwesomeIcon icon={faPlus} /> Nueva Orden de Trabajo</>}</h3>
               <button className="hv-btn-close" onClick={() => setShowModal(false)}>×</button>
             </div>
             <form onSubmit={editMode ? handleActualizarOT : handleCrearOT}>
@@ -486,7 +520,7 @@ const HojaDeVida = () => {
                 </select>
               </div>
               <div className="hv-form-group">
-                <label>Técnico Responsable</label>
+                <label><FontAwesomeIcon icon={faUser} /> Técnico Responsable</label>
                 <input type="text" name="tecnico_responsable" value={formData.tecnico_responsable} onChange={handleInputChange} placeholder="Nombre del técnico" required />
               </div>
               <div className="hv-form-group">

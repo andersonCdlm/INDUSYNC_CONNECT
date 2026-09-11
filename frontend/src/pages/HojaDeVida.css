@@ -1,6 +1,6 @@
 /* ============================================================
   HojaDeVida.css — Estilo Dashboard Profesional
-  INDUSYNC CONNECT
+  INDUSYNC CONNECT (Con soporte Font Awesome)
   ============================================================ */
 
 .hoja-vida-page {
@@ -37,6 +37,7 @@
   justify-content: center;
   font-size: 40px;
   flex-shrink: 0;
+  color: white; /* Asegura que el icono FA sea blanco */
 }
 
 .hv-info {
@@ -58,6 +59,9 @@
   margin: 0;
   color: #64748b;
   font-size: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .hv-maquina-empresa {
@@ -65,6 +69,9 @@
   font-size: 13px;
   color: #1d4ed8;
   font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .hv-estado-badge {
@@ -102,9 +109,9 @@
 }
 
 .hv-estado-badge.cerrada {
-  background: #fee2e2;
-  color: #991b1b;
-  border: 1px solid #fecaca;
+  background: #f1f5f9;
+  color: #475569;
+  border: 1px solid #cbd5e1;
 }
 
 .hv-estado-badge.progreso {
@@ -114,9 +121,9 @@
 }
 
 .hv-estado-badge.abierta {
-  background: #d1fae5;
-  color: #065f46;
-  border: 1px solid #a7f3d0;
+  background: #dbeafe;
+  color: #1e40af;
+  border: 1px solid #93c5fd;
 }
 
 @keyframes hv-pulse {
@@ -135,6 +142,9 @@
   font-size: 13px;
   transition: all 0.2s;
   white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .hv-btn-volver:hover {
@@ -183,12 +193,13 @@
   justify-content: center;
   width: 56px;
   height: 56px;
+  color: inherit; /* Permite que el icono FA herede el color del fondo */
 }
 
-.hv-kpi-card.hv-kpi-azul .hv-kpi-icon { background: #dbeafe; }
-.hv-kpi-card.hv-kpi-verde .hv-kpi-icon { background: #d1fae5; }
-.hv-kpi-card.hv-kpi-naranja .hv-kpi-icon { background: #fef3c7; }
-.hv-kpi-card.hv-kpi-morado .hv-kpi-icon { background: #ddd6fe; }
+.hv-kpi-card.hv-kpi-azul .hv-kpi-icon { background: #dbeafe; color: #2563eb; }
+.hv-kpi-card.hv-kpi-verde .hv-kpi-icon { background: #d1fae5; color: #059669; }
+.hv-kpi-card.hv-kpi-naranja .hv-kpi-icon { background: #fef3c7; color: #d97706; }
+.hv-kpi-card.hv-kpi-morado .hv-kpi-icon { background: #ddd6fe; color: #7c3aed; }
 
 .hv-kpi-content {
   flex: 1;
@@ -214,7 +225,9 @@
 .hv-kpi-content small {
   color: #94a3b8;
   font-size: 12px;
-  display: block;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .temp-normal { color: #10b981; }
@@ -244,6 +257,9 @@
   font-size: 18px;
   font-weight: 700;
   color: #0f172a;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .hv-table-actions {
@@ -284,6 +300,9 @@
   cursor: pointer;
   transition: all 0.2s;
   font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .hv-btn-primary:hover:not(:disabled) {
@@ -306,6 +325,9 @@
   cursor: pointer;
   transition: all 0.2s;
   font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .hv-btn-secondary:hover { background: #f1f5f9; }
@@ -347,6 +369,11 @@
   vertical-align: middle;
 }
 
+/* ===== FIX CRÍTICO: ALINEACIÓN SUPERIOR ===== */
+.hv-modern-table tbody td {
+  vertical-align: top !important;
+}
+
 .hv-modern-table tbody tr {
   transition: all 0.2s;
 }
@@ -357,6 +384,17 @@
 
 .hv-modern-table tbody tr:last-child td {
   border-bottom: none;
+}
+
+/* ===== MEJORAS PARA ALERTAS CERRADAS VS ACTIVAS ===== */
+.hv-modern-table tbody tr.alerta-cerrada {
+  background-color: rgba(16, 185, 129, 0.03);
+  opacity: 0.9;
+}
+
+.hv-modern-table tbody tr.alerta-activa {
+  background-color: rgba(245, 158, 11, 0.05);
+  border-left: 3px solid #f59e0b;
 }
 
 /* ===== BADGES ===== */
@@ -394,65 +432,67 @@
 .hv-severidad-badge.alta { background: #ffedd5; color: #9a3412; }
 .hv-severidad-badge.media { background: #fef3c7; color: #92400e; }
 
+/* ===== DESCRIPCIÓN Y FECHAS ===== */
 .hv-descripcion-cell {
-  max-width: 300px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 250px;
+  max-width: 400px;
+  white-space: normal !important;
+  word-wrap: break-word;
+  line-height: 1.4;
 }
 
-/* ===== FECHA/HORA COMBINADAS ===== */
 .hv-fecha-hora-cell {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+  min-width: 130px;
+  white-space: nowrap;
 }
 
 .hv-fecha-line {
   font-weight: 600;
   color: #0f172a;
-  font-size: 13px;
-  white-space: nowrap;
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+.hv-fecha-cierre {
+  color: #10b981 !important;
 }
 
 .hv-hora-line {
   font-family: 'Courier New', Courier, monospace;
-  font-size: 12px;
+  font-size: 11px;
   color: #64748b;
   background: #f8fafc;
   padding: 2px 6px;
   border-radius: 4px;
   display: inline-block;
-  width: fit-content;
   font-weight: 500;
+  margin-top: 2px;
 }
 
-.hv-duracion-cell {
-  text-align: center;
+.hv-hora-cierre {
+  color: #10b981 !important;
+  background: #d1fae5;
 }
 
-.hv-duracion-badge {
-  display: inline-block;
-  padding: 6px 12px;
-  border-radius: 6px;
-  font-size: 12px;
-  font-weight: 700;
-  background: #e0f2fe;
-  color: #0284c7;
-  border: 1px solid #bae6fd;
-  white-space: nowrap;
-}
-
-.hv-duracion-badge.en-progreso {
-  background: #fef3c7;
+/* Texto compacto para "En curso" */
+.en-progreso-compact {
   color: #d97706;
-  border: 1px solid #fde68a;
-  animation: hv-pulse-duration 2s infinite;
+  font-weight: 600;
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #fffbeb;
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid #fcd34d;
 }
 
-@keyframes hv-pulse-duration {
-  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(217, 119, 6, 0.4); }
-  50% { opacity: 0.8; box-shadow: 0 0 0 4px rgba(217, 119, 6, 0); }
+.text-muted {
+  color: #94a3b8;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
 /* ===== BOTONES DE ACCIÓN ===== */
@@ -473,6 +513,9 @@
   font-size: 14px;
   transition: all 0.2s;
   font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .hv-btn-editar { background: #3b82f6; color: white; }
@@ -495,10 +538,12 @@
   font-size: 48px;
   margin-bottom: 12px;
   opacity: 0.5;
+  color: #cbd5e1; /* Color para iconos FA vacíos */
 }
 
 .hv-empty-state p { margin: 0; font-size: 14px; }
 
+/* ===== MODAL ===== */
 .hv-modal-overlay {
   position: fixed;
   top: 0;
@@ -510,7 +555,7 @@
   align-items: center;
   justify-content: center;
   z-index: 1000;
-    -webkit-backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
   backdrop-filter: blur(4px);
 }
 
@@ -540,7 +585,14 @@
   border-bottom: 2px solid #f1f5f9;
 }
 
-.hv-modal-header h3 { margin: 0; font-size: 20px; color: #0f172a; }
+.hv-modal-header h3 { 
+  margin: 0; 
+  font-size: 20px; 
+  color: #0f172a; 
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
 
 .hv-btn-close {
   background: none;
@@ -568,6 +620,9 @@
   font-weight: 600;
   color: #475569;
   font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .hv-form-group input,
@@ -716,6 +771,25 @@
 .page-btn.active:hover {
   background: #2563eb;
   border-color: #2563eb;
+}
+
+/* ===== ESTILOS ESPECÍFICOS PARA BUSCADOR CON ICONO FA ===== */
+.hv-search-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.hv-search-box svg {
+  position: absolute;
+  left: 12px;
+  color: #94a3b8;
+  pointer-events: none;
+  font-size: 14px;
+}
+
+.hv-search-box .hv-buscador {
+  padding-left: 36px;
 }
 
 /* ===== RESPONSIVE ===== */

@@ -1,3 +1,8 @@
+/* ============================================================
+  ResumenKPIs.jsx — Gestión de KPIs SuperAdminDashboard
+  INDUSYNC CONNECT
+  ============================================================ */
+
 import React, { useEffect, useMemo } from 'react';
 import { formatoCOP } from '../../utils/formatters';
 import { 

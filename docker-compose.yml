@@ -1,4 +1,5 @@
-# version: "3.8" 
+version: "3.8" 
+
 networks:
   indusync_network:
     driver: bridge
@@ -15,9 +16,9 @@ services:
     image: postgres:15
     container_name: indusync_db
     environment:
-      POSTGRES_DB: indusync
-      POSTGRES_USER: ${DB_USER}
-      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      - POSTGRES_DB=indusync
+      - POSTGRES_USER=${DB_USER}
+      - POSTGRES_PASSWORD=${DB_PASSWORD}
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro 
@@ -64,10 +65,10 @@ services:
     volumes:
       - ./backend_analytics:/app
     environment:
-    - APP_DB_USER=${APP_DB_USER}
-    - APP_DB_PASSWORD=${APP_DB_PASSWORD}
-    - JWT_SECRET=${JWT_SECRET}
-    - CORS_ORIGINS=http://localhost:5173
+      - APP_DB_USER=${APP_DB_USER}
+      - APP_DB_PASSWORD=${APP_DB_PASSWORD}
+      - JWT_SECRET=${JWT_SECRET}
+      - CORS_ORIGINS=http://localhost:5173
     depends_on:
       postgres:
         condition: service_healthy 
@@ -114,12 +115,13 @@ services:
     ports:
       - "5173:5173"
     volumes:
-    - ./frontend:/app
-    - /app/node_modules
+      - ./frontend:/app
+      - /app/node_modules
     environment:
       - VITE_API_ANALYTICS_URL=http://localhost:8000
       - VITE_API_MANAGE_URL=http://localhost:3000
       - VITE_WS_URL=ws://localhost:3000
+      - CHOKIDAR_USEPOLLING=true 
     depends_on:
       - backend_analytics
       - backend_manage
@@ -142,6 +144,12 @@ services:
       - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD}
       - DB_USER=${DB_USER}
       - DB_PASSWORD=${DB_PASSWORD}
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:3000/api/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
     depends_on:
       postgres:
         condition: service_healthy

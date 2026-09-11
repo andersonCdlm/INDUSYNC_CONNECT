@@ -7,8 +7,8 @@ import {
   faChartBar, 
   faBell,
   faUserShield,
-  faUsers,       // Nuevo: Icono para Usuarios
-  faSliders      // Nuevo: Icono para Umbrales/Configuración
+  faUsers,       
+  faSliders      
 } from '@fortawesome/free-solid-svg-icons';
 import './Sidebar.css';
 
@@ -27,13 +27,13 @@ const Sidebar = () => {
     { path: '/analytics', label: 'Analytics', icon: faChartBar },
     { path: '/alertas', label: 'Alertas', icon: faBell },
     
-    // 👇 Nuevas secciones visibles para ADMIN_EMPRESA y SUPER ADMIN
+    // Nuevas secciones visibles para ADMIN_EMPRESA y SUPER ADMIN
     ...(esAdminEmpresa ? [
       { path: '/usuarios', label: 'Usuarios', icon: faUsers },
       { path: '/umbrales', label: 'Umbrales', icon: faSliders }
     ] : []),
     
-    // 👇 Solo visible para ADMIN_INDUSYNC (Super Admin)
+    // Solo visible para ADMIN_INDUSYNC (Super Admin)
     ...(esSuperAdmin ? [{ 
       path: '/super-admin', 
       label: 'Super Admin', 

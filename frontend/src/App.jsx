@@ -2,27 +2,30 @@ import React, { Suspense, lazy } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 
 // ==========================================
-// 1. IMPORTACIONES ESTÁTICAS (Carga inmediata)
+// IMPORTACIONES ESTÁTICAS (Carga inmediata)
 // ==========================================
 import Home from './pages/Home';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
+import Dispositivos from './pages/Dispositivos'; 
 import HojaDeVida from './pages/HojaDeVida';
-import Layout from './components/Layout'; // Contiene Sidebar, Header y <Outlet />
+import Layout from './components/Layout'; 
 
 // ==========================================
-// 2. IMPORTACIONES DINÁMICAS (Lazy Loading)
+// IMPORTACIONES DINÁMICAS (Lazy Loading)
 // Optimiza el tamaño inicial del bundle
 // ==========================================
 const Inventario = lazy(() => import('./pages/Inventario'));
 const NuevaMaquina = lazy(() => import('./pages/NuevaMaquina'));
 const Usuarios = lazy(() => import('./pages/Usuarios'));
 const Umbrales = lazy(() => import('./pages/Umbrales'));
+const Alertas = lazy(() => import('./pages/Alertas'));  
+const Analytics = lazy(() => import('./pages/Analytics')); 
 const SuscripcionesAdmin = lazy(() => import('./pages/SuscripcionesAdmin'));
 const SuperadminDashboard = lazy(() => import('./pages/SuperadminDashboard'));
 
 // ==========================================
-// 3. CONTEXTOS Y PROTECCIÓN
+// CONTEXTOS Y PROTECCIÓN
 // ==========================================
 import ProtectedRoute from './ProtectedRoute';
 import { AuthProvider } from './contexts/AuthContext';
@@ -59,6 +62,7 @@ function App() {
           >
             {/* Vistas Principales */}
             <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/dispositivos" element={<Dispositivos />} /> 
             <Route path="/maquinas/:id" element={<HojaDeVida />} />
             
             {/* Gestión de Activos */}
@@ -68,6 +72,10 @@ function App() {
             {/* Administración de la Empresa (Admin Empresa) */}
             <Route path="/usuarios" element={<Suspense fallback={<LoadingFallback />}><Usuarios /></Suspense>} />
             <Route path="/umbrales" element={<Suspense fallback={<LoadingFallback />}><Umbrales /></Suspense>} />
+            
+            {/* Vistas adicionales del menú lateral */}
+            <Route path="/alertas" element={<Suspense fallback={<LoadingFallback />}><Alertas /></Suspense>} />
+            <Route path="/analytics" element={<Suspense fallback={<LoadingFallback />}><Analytics /></Suspense>} />
             
             {/* Administración de la Plataforma (Super Admin) */}
             <Route path="/suscripciones-admin" element={<Suspense fallback={<LoadingFallback />}><SuscripcionesAdmin /></Suspense>} />
