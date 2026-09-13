@@ -1,4 +1,17 @@
+/* ============================================================
+  FacturacionTable.jsx — Gestión de Facturación 
+  INDUSYNC CONNECT
+  ============================================================ */
+
 import React, { useState, useMemo } from 'react';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { 
+  faSearch, faEdit, faSave, faTimes, faCheck,
+  faEnvelope, faCreditCard, faExclamationTriangle,
+  faSpinner, faBuilding, faDollarSign, faCalendar,
+  faCheckCircle, faTimesCircle, faClock,
+  faChevronLeft, faChevronRight, faAngleDoubleLeft, faAngleDoubleRight
+} from '@fortawesome/free-solid-svg-icons';
 import { formatoCOP } from '../../utils/formatters';
 import './FacturacionTable.css';
 
@@ -8,6 +21,10 @@ const FacturacionTable = ({ facturacionRiesgo, onRefresh }) => {
   const [editandoId, setEditandoId] = useState(null);
   const [editForm, setEditForm] = useState({});
   const [guardando, setGuardando] = useState(false);
+  
+  // Estados para paginación
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
 
   console.log('📊 Facturación recibida:', facturacionRiesgo);
 
@@ -28,6 +45,57 @@ const FacturacionTable = ({ facturacionRiesgo, onRefresh }) => {
       return coincideBusqueda && coincideEstado;
     });
   }, [facturacionRiesgo, busqueda, filtroEstado]);
+
+  // Calcular paginación
+  const totalPages = Math.ceil(facturasFiltradas.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+  const facturasPaginadas = facturasFiltradas.slice(startIndex, endIndex);
+
+  // ✅ CORREGIDO: Resetear a página 1 cuando cambian los filtros
+  React.useEffect(() => {
+    setCurrentPage(1);
+  }, [busqueda, filtroEstado, itemsPerPage]);
+
+  // Funciones de navegación
+  const goToPage = (page) => {
+    setCurrentPage(Math.max(1, Math.min(page, totalPages)));
+  };
+
+  const goToPrevious = () => {
+    goToPage(currentPage - 1);
+  };
+
+  const goToNext = () => {
+    goToPage(currentPage + 1);
+  };
+
+  const goToFirst = () => {
+    goToPage(1);
+  };
+
+  const goToLast = () => {
+    goToPage(totalPages);
+  };
+
+  // Generar números de página
+  const getPaginationNumbers = () => {
+    const pages = [];
+    const maxVisible = 5;
+    
+    let start = Math.max(1, currentPage - Math.floor(maxVisible / 2));
+    let end = Math.min(totalPages, start + maxVisible - 1);
+    
+    if (end - start < maxVisible - 1) {
+      start = Math.max(1, end - maxVisible + 1);
+    }
+    
+    for (let i = start; i <= end; i++) {
+      pages.push(i);
+    }
+    
+    return pages;
+  };
 
   // Calcular estadísticas
   const totalFacturas = facturasFiltradas.length;
@@ -106,7 +174,7 @@ const FacturacionTable = ({ facturacionRiesgo, onRefresh }) => {
 
   // Enviar recordatorio
   const enviarRecordatorio = async (factura) => {
-    const mensaje = `📧 RECORDATORIO DE PAGO\n\n` +
+    const mensaje = ` RECORDATORIO DE PAGO\n\n` +
       `Empresa: ${factura.nombre_empresa}\n` +
       `Monto: ${formatoCOP(factura.monto)}\n` +
       `Fecha: ${new Date(factura.fecha).toLocaleDateString('es-CO')}\n` +
@@ -114,15 +182,15 @@ const FacturacionTable = ({ facturacionRiesgo, onRefresh }) => {
       `Por favor realizar el pago a la brevedad.`;
     
     alert(mensaje);
-    // Aquí podrías integrar con email/SMS:
-    // await fetch('http://localhost:3000/api/admin/facturas/enviar-recordatorio', {...});
   };
 
   if (!facturacionRiesgo || facturacionRiesgo.length === 0) {
     return (
       <section className="facturacion-container card">
         <div className="sin-datos">
-          <div className="sin-datos-icon">✓</div>
+          <div className="sin-datos-icon">
+            <FontAwesomeIcon icon={faCheckCircle} size="3x" />
+          </div>
           <p>No hay facturas en riesgo</p>
         </div>
       </section>
@@ -133,18 +201,26 @@ const FacturacionTable = ({ facturacionRiesgo, onRefresh }) => {
     <section className="facturacion-container card">
       <div className="facturacion-header">
         <div className="facturacion-title">
-          <h2>Facturación en Riesgo</h2>
-          <span className="badge-total">{totalFacturas} facturas</span>
+          <h2>
+            <FontAwesomeIcon icon={faCreditCard} className="section-icon" />
+            Facturación en Riesgo
+          </h2>
+          <span className="badge-total">
+            <FontAwesomeIcon icon={faBuilding} /> {totalFacturas} facturas
+          </span>
         </div>
         
         <div className="facturacion-filtros">
-          <input
-            type="text"
-            placeholder="🔍 Buscar por empresa, monto o método..."
-            value={busqueda}
-            onChange={(e) => setBusqueda(e.target.value)}
-            className="buscador-input"
-          />
+          <div className="buscador-wrapper">
+            <FontAwesomeIcon icon={faSearch} className="search-icon" />
+            <input
+              type="text"
+              placeholder="Buscar por empresa, monto o método..."
+              value={busqueda}
+              onChange={(e) => setBusqueda(e.target.value)}
+              className="buscador-input"
+            />
+          </div>
           
           <select
             value={filtroEstado}
@@ -161,150 +237,237 @@ const FacturacionTable = ({ facturacionRiesgo, onRefresh }) => {
 
       {facturasFiltradas.length === 0 ? (
         <div className="sin-resultados">
-          <div className="sin-resultados-icon"></div>
+          <div className="sin-resultados-icon">
+            <FontAwesomeIcon icon={faSearch} size="3x" />
+          </div>
           <p>No se encontraron facturas con los filtros aplicados</p>
         </div>
       ) : (
-        <div className="tabla-responsive">
-          <table className="facturacion-tabla">
-            <thead>
-              <tr>
-                <th>Empresa</th>
-                <th>Monto</th>
-                <th>Estado</th>
-                <th>Fecha</th>
-                <th>Método de Pago</th>
-                <th>Acciones</th>
-              </tr>
-            </thead>
-            <tbody>
-              {facturasFiltradas.map((factura) => {
-                const esPendiente = factura.estado === 'PENDIENTE';
-                const esFallida = factura.estado === 'FALLIDA';
-                const esPagada = factura.estado === 'PAGADA';
-                
-                return (
-                  <tr key={factura.id_factura} className={
-                    esFallida ? 'fallida' : esPagada ? 'pagada' : ''
-                  }>
-                    <td>
-                      <div className="empresa-info">
-                        <span className="empresa-nombre">{factura.nombre_empresa}</span>
-                        {factura.id_factura && (
-                          <span className="factura-id">Factura #{factura.id_factura}</span>
-                        )}
-                      </div>
-                    </td>
-                    
-                    <td>
-                      {editandoId === factura.id_factura ? (
-                        <input
-                          type="number"
-                          value={editForm.monto}
-                          onChange={(e) => setEditForm({...editForm, monto: e.target.value})}
-                          className="form-input"
-                        />
-                      ) : (
-                        <span className="monto">{formatoCOP(factura.monto)}</span>
-                      )}
-                    </td>
-                    
-                    <td>
-                      {editandoId === factura.id_factura ? (
-                        <select
-                          value={editForm.estado}
-                          onChange={(e) => setEditForm({...editForm, estado: e.target.value})}
-                          className="form-select"
-                        >
-                          <option value="PENDIENTE">PENDIENTE</option>
-                          <option value="FALLIDA">FALLIDA</option>
-                          <option value="PAGADA">PAGADA</option>
-                        </select>
-                      ) : (
-                        <span className={`badge-estado ${
-                          esPagada ? 'pagada' : esFallida ? 'fallida' : 'pendiente'
-                        }`}>
-                          {esPagada ? '✓ PAGADA' : esFallida ? '✗ FALLIDA' : ' PENDIENTE'}
-                        </span>
-                      )}
-                    </td>
-                    
-                    <td>
-                      {editandoId === factura.id_factura ? (
-                        <input
-                          type="date"
-                          value={editForm.fecha}
-                          onChange={(e) => setEditForm({...editForm, fecha: e.target.value})}
-                          className="form-input"
-                        />
-                      ) : (
-                        <span className="fecha">
-                          {new Date(factura.fecha).toLocaleDateString('es-CO')}
-                        </span>
-                      )}
-                    </td>
-                    
-                    <td>
-                      <span className="metodo-pago">{factura.metodo_pago || '—'}</span>
-                    </td>
-                    
-                    <td>
-                      {editandoId === factura.id_factura ? (
-                        <div className="action-buttons">
-                          <button
-                            type="button"
-                            className="btn-guardar"
-                            onClick={() => guardarEdicion(factura.id_factura)}
-                            disabled={guardando}
-                          >
-                            💾 Guardar
-                          </button>
-                          <button
-                            type="button"
-                            className="btn-cancelar"
-                            onClick={cancelarEdicion}
-                            disabled={guardando}
-                          >
-                            ❌ Cancelar
-                          </button>
+        <>
+          <div className="tabla-responsive">
+            <table className="facturacion-tabla">
+              <thead>
+                <tr>
+                  <th>Empresa</th>
+                  <th>Monto</th>
+                  <th>Estado</th>
+                  <th>Fecha</th>
+                  <th>Método de Pago</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                {facturasPaginadas.map((factura) => {
+                  const esPendiente = factura.estado === 'PENDIENTE';
+                  const esFallida = factura.estado === 'FALLIDA';
+                  const esPagada = factura.estado === 'PAGADA';
+                  
+                  return (
+                    <tr key={factura.id_factura} className={
+                      esFallida ? 'fallida' : esPagada ? 'pagada' : ''
+                    }>
+                      <td>
+                        <div className="empresa-info">
+                          <span className="empresa-nombre">
+                            <FontAwesomeIcon icon={faBuilding} className="empresa-icon" />
+                            {factura.nombre_empresa}
+                          </span>
+                          {factura.id_factura && (
+                            <span className="factura-id">Factura #{factura.id_factura}</span>
+                          )}
                         </div>
-                      ) : (
-                        <div className="action-buttons">
-                          <button
-                            type="button"
-                            className="btn-editar"
-                            onClick={() => iniciarEdicion(factura)}
-                            title="Editar factura"
+                      </td>
+                      
+                      <td>
+                        {editandoId === factura.id_factura ? (
+                          <input
+                            type="number"
+                            value={editForm.monto}
+                            onChange={(e) => setEditForm({...editForm, monto: e.target.value})}
+                            className="form-input"
+                          />
+                        ) : (
+                          <span className="monto">
+                            <FontAwesomeIcon icon={faDollarSign} className="monto-icon" />
+                            {formatoCOP(factura.monto)}
+                          </span>
+                        )}
+                      </td>
+                      
+                      <td>
+                        {editandoId === factura.id_factura ? (
+                          <select
+                            value={editForm.estado}
+                            onChange={(e) => setEditForm({...editForm, estado: e.target.value})}
+                            className="form-select"
                           >
-                            ✏️ Editar
-                          </button>
-                          {!esPagada && (
+                            <option value="PENDIENTE">PENDIENTE</option>
+                            <option value="FALLIDA">FALLIDA</option>
+                            <option value="PAGADA">PAGADA</option>
+                          </select>
+                        ) : (
+                          <span className={`badge-estado ${
+                            esPagada ? 'pagada' : esFallida ? 'fallida' : 'pendiente'
+                          }`}>
+                            <FontAwesomeIcon icon={esPagada ? faCheck : esFallida ? faTimes : faClock} />
+                            {esPagada ? ' PAGADA' : esFallida ? ' FALLIDA' : ' PENDIENTE'}
+                          </span>
+                        )}
+                      </td>
+                      
+                      <td>
+                        {editandoId === factura.id_factura ? (
+                          <input
+                            type="date"
+                            value={editForm.fecha}
+                            onChange={(e) => setEditForm({...editForm, fecha: e.target.value})}
+                            className="form-input"
+                          />
+                        ) : (
+                          <span className="fecha">
+                            <FontAwesomeIcon icon={faCalendar} className="fecha-icon" />
+                            {new Date(factura.fecha).toLocaleDateString('es-CO')}
+                          </span>
+                        )}
+                      </td>
+                      
+                      <td>
+                        <span className="metodo-pago">{factura.metodo_pago || '—'}</span>
+                      </td>
+                      
+                      <td>
+                        {editandoId === factura.id_factura ? (
+                          <div className="action-buttons">
                             <button
                               type="button"
-                              className="btn-pagar"
-                              onClick={() => marcarComoPagada(factura.id_factura)}
-                              title="Marcar como pagada"
+                              className="btn-guardar"
+                              onClick={() => guardarEdicion(factura.id_factura)}
+                              disabled={guardando}
                             >
-                              ✓ Pagar
+                              <FontAwesomeIcon icon={guardando ? faSpinner : faSave} spin={guardando} />
+                              {guardando ? ' Guardando...' : ' Guardar'}
                             </button>
-                          )}
-                          <button
-                            type="button"
-                            className="btn-recordatorio"
-                            onClick={() => enviarRecordatorio(factura)}
-                            title="Enviar recordatorio"
-                          >
-                            📧 Recordatorio
-                          </button>
-                        </div>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                            <button
+                              type="button"
+                              className="btn-cancelar"
+                              onClick={cancelarEdicion}
+                              disabled={guardando}
+                            >
+                              <FontAwesomeIcon icon={faTimes} />
+                              Cancelar
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="action-buttons">
+                            <button
+                              type="button"
+                              className="btn-editar"
+                              onClick={() => iniciarEdicion(factura)}
+                              title="Editar factura"
+                            >
+                              <FontAwesomeIcon icon={faEdit} />
+                              Editar
+                            </button>
+                            {!esPagada && (
+                              <button
+                                type="button"
+                                className="btn-pagar"
+                                onClick={() => marcarComoPagada(factura.id_factura)}
+                                title="Marcar como pagada"
+                              >
+                                <FontAwesomeIcon icon={faCheck} />
+                                Pagar
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              className="btn-recordatorio"
+                              onClick={() => enviarRecordatorio(factura)}
+                              title="Enviar recordatorio"
+                            >
+                              <FontAwesomeIcon icon={faEnvelope} />
+                              Recordatorio
+                            </button>
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Controles de paginación */}
+          {totalPages > 1 && (
+            <div className="pagination-container">
+              <div className="pagination-info">
+                Mostrando {startIndex + 1} - {Math.min(endIndex, totalFacturas)} de {totalFacturas} facturas
+              </div>
+              
+              <div className="pagination-controls">
+                <div className="items-per-page">
+                  <label>Registros:</label>
+                  <select 
+                    value={itemsPerPage} 
+                    onChange={(e) => setItemsPerPage(Number(e.target.value))}
+                  >
+                    <option value={5}>5</option>
+                    <option value={10}>10</option>
+                    <option value={25}>25</option>
+                    <option value={50}>50</option>
+                  </select>
+                </div>
+                
+                <div className="pagination-buttons">
+                  <button 
+                    className="pagination-btn" 
+                    onClick={goToFirst} 
+                    disabled={currentPage === 1}
+                    title="Primera página"
+                  >
+                    <FontAwesomeIcon icon={faAngleDoubleLeft} />
+                  </button>
+                  <button 
+                    className="pagination-btn" 
+                    onClick={goToPrevious} 
+                    disabled={currentPage === 1}
+                    title="Página anterior"
+                  >
+                    <FontAwesomeIcon icon={faChevronLeft} />
+                  </button>
+                  
+                  {getPaginationNumbers().map(page => (
+                    <button
+                      key={page}
+                      className={`pagination-btn ${currentPage === page ? 'active' : ''}`}
+                      onClick={() => goToPage(page)}
+                    >
+                      {page}
+                    </button>
+                  ))}
+                  
+                  <button 
+                    className="pagination-btn" 
+                    onClick={goToNext} 
+                    disabled={currentPage === totalPages}
+                    title="Página siguiente"
+                  >
+                    <FontAwesomeIcon icon={faChevronRight} />
+                  </button>
+                  <button 
+                    className="pagination-btn" 
+                    onClick={goToLast} 
+                    disabled={currentPage === totalPages}
+                    title="Última página"
+                  >
+                    <FontAwesomeIcon icon={faAngleDoubleRight} />
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </>
       )}
 
       {/* Resumen estadístico */}
@@ -315,19 +478,27 @@ const FacturacionTable = ({ facturacionRiesgo, onRefresh }) => {
         </div>
         <div className="resumen-item">
           <span className="resumen-label">Pendientes:</span>
-          <span className="resumen-valor pendiente">{pendientes}</span>
+          <span className="resumen-valor pendiente">
+            <FontAwesomeIcon icon={faClock} /> {pendientes}
+          </span>
         </div>
         <div className="resumen-item">
           <span className="resumen-label">Fallidas:</span>
-          <span className="resumen-valor fallida">{fallidas}</span>
+          <span className="resumen-valor fallida">
+            <FontAwesomeIcon icon={faExclamationTriangle} /> {fallidas}
+          </span>
         </div>
         <div className="resumen-item">
           <span className="resumen-label">Pagadas:</span>
-          <span className="resumen-valor pagada">{pagadas}</span>
+          <span className="resumen-valor pagada">
+            <FontAwesomeIcon icon={faCheckCircle} /> {pagadas}
+          </span>
         </div>
         <div className="resumen-item destacado">
           <span className="resumen-label">Monto Total:</span>
-          <span className="resumen-valor">{formatoCOP(montoTotal)}</span>
+          <span className="resumen-valor">
+            <FontAwesomeIcon icon={faDollarSign} /> {formatoCOP(montoTotal)}
+          </span>
         </div>
       </div>
     </section>

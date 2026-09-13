@@ -95,7 +95,7 @@
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+  background: linear-gradient(135deg, #6da3ee, #06688f);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -148,7 +148,7 @@
   align-items: center;
   gap: 8px;
   padding: 8px 16px;
-  background: #ef4444;
+  background: linear-gradient(135deg, #024b8691 0%, #0c7dbe 100%);
   color: white;
   border: none;
   border-radius: 8px;

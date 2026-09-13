@@ -1,3 +1,7 @@
+/* ============================================================
+  Header.jsx — Componente de cabecera con información del usuario
+  (INDUSYNC CONNECT)
+  ============================================================ */
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -21,24 +25,26 @@ const Header = ({ user = {}, onLogout, sincronizando = true }) => {
     return 'Usuario';
   };
 
+  // Ahora solo llama a la prop onLogout (que abre el modal desde Layout)
   const handleLogout = () => {
-    if (window.confirm('¿Estás seguro que deseas cerrar sesión?')) {
-      if (onLogout) onLogout();
-      localStorage.removeItem('token');
-      localStorage.removeItem('user');
-      navigate('/login');
+    if (onLogout) {
+      onLogout(); 
     }
   };
 
   return (
     <header className="app-header">
+      
+      {/* LADO IZQUIERDO: Logo + Badge de sincronización JUNTOS */}
       <div className="header-left">
+        <img src="/imagen/logo.png" alt="Logo INDUSYNC" className="header-logo" />
         <span className={`badge-sync ${sincronizando ? 'activo' : 'inactivo'}`}>
           <FontAwesomeIcon icon={faCheckCircle} />
           {sincronizando ? 'Sincronización activa' : 'Sin conexión'}
         </span>
       </div>
 
+      {/* LADO DERECHO: Usuario + Logout */}
       <div className="header-right">
         <div className="user-info">
           <div className="user-avatar">
@@ -46,10 +52,7 @@ const Header = ({ user = {}, onLogout, sincronizando = true }) => {
           </div>
           
           <div className="user-details">
-            {/* Nombre del usuario */}
             <span className="user-name">{getNombreCompleto()}</span>
-            
-            {/* 👇 EMPRESA - Agregado */}
             <span className="user-company">
               <FontAwesomeIcon icon={faBuilding} className="company-icon" />
               {empresa}
@@ -64,6 +67,7 @@ const Header = ({ user = {}, onLogout, sincronizando = true }) => {
           <span>Cerrar Sesión</span>
         </button>
       </div>
+      
     </header>
   );
 };

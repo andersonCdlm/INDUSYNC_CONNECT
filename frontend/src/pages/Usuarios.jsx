@@ -1,5 +1,5 @@
 ﻿/* ============================================================
-  Usuarios.jsx — Gestión de Usuarios ADMIN_EMPRESA
+  Usuarios.jsx — Gestión de Usuarios ADMIN_EMPRESA / ADMIN_INDUSYNC
   INDUSYNC CONNECT
   ============================================================ */
 
@@ -9,7 +9,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { 
   faUsers, faPlus, faUserPlus, faEnvelope, faBuilding,
   faEdit, faTrash, faTimes, faUserShield, faUserCog, faUser,
-  faSearch, faFilter
+  faSearch, faFilter, faCheckCircle, faTimesCircle
 } from '@fortawesome/free-solid-svg-icons';
 import './Usuarios.css';
 
@@ -59,11 +59,13 @@ const Usuarios = () => {
   const [usuarios, setUsuarios] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
+  const [error, setError] = useState(null);
   
   const [busqueda, setBusqueda] = useState('');
   const [filtroRol, setFiltroRol] = useState('TODOS');
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
+  const [userInfo, setUserInfo] = useState(null);
   
   const [formData, setFormData] = useState({
     nombre: '',
@@ -79,21 +81,70 @@ const Usuarios = () => {
 
   const cargarUsuarios = async () => {
     const token = localStorage.getItem('token');
-    const user = JSON.parse(localStorage.getItem('user') || '{}');
+    const userStr = localStorage.getItem('user');
+    
+    let user = null;
+    try {
+      user = userStr ? JSON.parse(userStr) : null;
+    } catch (e) {
+      console.error('Error parsing user:', e);
+    }
+    setUserInfo(user);
     
     try {
-      const response = await axios.get(`${API_MANAGE}/api/usuarios`, {
+      setLoading(true);
+      setError(null);
+      console.log('👥 Cargando usuarios desde /api/admin/usuarios...');
+      
+      // Endpoint único y correcto del backend
+      const response = await axios.get(`${API_MANAGE}/api/admin/usuarios`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       
-      const datos = response.data.data || response.data;
-      const usuariosFiltrados = user.role === 'ADMIN_EMPRESA' 
-        ? datos.filter(u => u.id_empresa === user.id_empresa)
-        : datos;
+      console.log('✅ Respuesta del backend:', response.data);
       
-      setUsuarios(Array.isArray(usuariosFiltrados) ? usuariosFiltrados : []);
+      let data = response.data.data || response.data;
+      if (!Array.isArray(data)) {
+        console.warn('⚠️ Los datos no son un array:', data);
+        data = [];
+      }
+      
+      // Normalización exacta de los campos que devuelve el backend
+      const usuariosNormalizados = data.map(u => ({
+        id: u.id_usuario,
+        nombre: u.nombre_usuario || 'Sin nombre',
+        email: u.email || 'Sin email',
+        rol: u.nombre_rol || 'OPERARIO',
+        activo: u.activo !== false, 
+        empresa: u.empresa || 'Sin empresa'
+      }));
+      
+      console.log('📦 Usuarios normalizados:', usuariosNormalizados);
+      
+      // Filtrar por empresa si es ADMIN_EMPRESA (ADMIN_INDUSYNC ve todos)
+      let usuariosFiltrados = usuariosNormalizados;
+      if (user?.role === 'ADMIN_EMPRESA') {
+        const userEmpresaId = user.id_empresa || user.empresa_id;
+        if (userEmpresaId) {
+          console.log(`🏢 Filtrando por empresa: ${userEmpresaId}`);
+          usuariosFiltrados = usuariosNormalizados.filter(u => {
+            return String(u.id_empresa) === String(userEmpresaId);
+          });
+        }
+      }
+      
+      console.log(`🎯 Total usuarios después de filtrar: ${usuariosFiltrados.length}`);
+      setUsuarios(usuariosFiltrados);
     } catch (error) {
-      console.error('Error cargando usuarios:', error);
+      console.error('❌ Error cargando usuarios:', error);
+      
+      if (error.response?.status === 401) {
+        setError('Sesión expirada. Por favor, inicia sesión nuevamente.');
+      } else if (error.response?.status === 403) {
+        setError('No tienes permisos de administrador para ver los usuarios.');
+      } else {
+        setError(error.message || 'Error al cargar usuarios');
+      }
       setUsuarios([]);
     } finally {
       setLoading(false);
@@ -102,12 +153,12 @@ const Usuarios = () => {
 
   const usuariosFiltrados = useMemo(() => {
     return usuarios.filter(u => {
-      const nombre = (u.nombre || u.nombre_usuario || '').toLowerCase();
+      const nombre = (u.nombre || '').toLowerCase();
       const email = (u.email || '').toLowerCase();
       const rol = (u.rol || '').toUpperCase();
       
       const coincideBusqueda = nombre.includes(busqueda.toLowerCase()) || email.includes(busqueda.toLowerCase());
-      const coincideRol = filtroRol === 'TODOS' || rol === filtroRol;
+      const coincideRol = filtroRol === 'TODOS' || rol === filtroRol.toUpperCase();
       
       return coincideBusqueda && coincideRol;
     });
@@ -134,9 +185,14 @@ const Usuarios = () => {
     const user = JSON.parse(localStorage.getItem('user') || '{}');
     
     try {
-      await axios.post(`${API_MANAGE}/api/usuarios`, {
-        ...formData,
-        id_empresa: user.id_empresa
+      // Intentar crear usuario en el endpoint correcto
+      await axios.post(`${API_MANAGE}/api/admin/usuarios`, {
+        nombre_usuario: formData.nombre,
+        email: formData.email,
+        password: formData.password,
+        // Nota: El backend necesitaría mapear formData.rol a id_rol, 
+        // o aceptar el nombre del rol y buscar el ID internamente.
+        id_empresa: user.id_empresa || user.empresa_id
       }, {
         headers: { Authorization: `Bearer ${token}` }
       });
@@ -146,46 +202,71 @@ const Usuarios = () => {
       cargarUsuarios();
       alert('Usuario creado correctamente');
     } catch (error) {
-      console.error('Error creando usuario:', error);
-      alert('Error al crear el usuario');
+      console.error('❌ Error creando usuario:', error);
+      alert('Error al crear el usuario: ' + (error.response?.data?.message || error.message));
     }
   };
 
   const handleEliminar = async (id) => {
-    if (!window.confirm('¿Está seguro de eliminar este usuario?')) return;
+    if (!window.confirm('¿Está seguro de eliminar este usuario? Esta acción no se puede deshacer.')) return;
     
     const token = localStorage.getItem('token');
     try {
-      await axios.delete(`${API_MANAGE}/api/usuarios/${id}`, {
+      await axios.delete(`${API_MANAGE}/api/admin/usuarios/${id}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
+      
       cargarUsuarios();
       alert('Usuario eliminado correctamente');
     } catch (error) {
-      console.error('Error eliminando usuario:', error);
-      alert('Error al eliminar el usuario');
+      console.error('❌ Error eliminando usuario:', error);
+      alert('Error al eliminar el usuario: ' + (error.response?.data?.message || error.message));
     }
   };
 
   const getRolIcon = (rol) => {
-    switch (rol?.toUpperCase()) {
-      case 'ADMIN_EMPRESA': return faUserShield;
-      case 'TECNICO': return faUserCog;
-      default: return faUser;
-    }
+    const r = (rol || '').toUpperCase();
+    if (r.includes('ADMIN')) return faUserShield;
+    if (r.includes('TECNICO')) return faUserCog;
+    return faUser;
   };
 
   const getRolClass = (rol) => {
-    return 'rol-' + (rol || 'operario').toLowerCase().replace('_', '-');
+    const r = (rol || 'operario').toLowerCase();
+    if (r.includes('admin')) return 'rol-admin';
+    if (r.includes('tecni')) return 'rol-tecnico';
+    return 'rol-operario';
   };
 
-  if (loading) return <div className="cargando"><div className="spinner"></div><p>Cargando usuarios...</p></div>;
+  if (loading) {
+    return (
+      <div className="usuarios-container">
+        <div className="cargando" style={{padding: '3rem', textAlign: 'center'}}>
+          <div className="spinner" style={{margin: '0 auto 1rem'}}></div>
+          <p>Cargando usuarios...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="usuarios-container">
+        <div className="error-state" style={{padding: '3rem', textAlign: 'center', color: '#dc2626'}}>
+          <FontAwesomeIcon icon={faTimesCircle} size="2x" />
+          <p style={{marginTop: '1rem'}}>{error}</p>
+          <button onClick={cargarUsuarios} style={{marginTop: '1rem', padding: '0.5rem 1rem', cursor: 'pointer', border: '1px solid #dc2626', background: 'white', borderRadius: '4px'}}>
+            Reintentar
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    // ⚠️ IMPORTANTE: Debe ser "usuarios-container" para que el CSS aplique el padding correcto
     <div className="usuarios-container">
       
-      {/* ⚠️ IMPORTANTE: Este es el header unificado que coincide con el CSS */}
+      {/* HEADER UNIFICADO */}
       <div className="disp-header-card">
         <div className="disp-header-content">
           <div className="disp-header-icon">
@@ -203,7 +284,7 @@ const Usuarios = () => {
         </div>
       </div>
 
-      {/* ===== BUSCADOR Y FILTROS ===== */}
+      {/* BUSCADOR Y FILTROS */}
       <div className="usuarios-filtros">
         <div className="usuarios-buscador">
           <FontAwesomeIcon icon={faSearch} className="buscador-icono" />
@@ -224,14 +305,15 @@ const Usuarios = () => {
           <FontAwesomeIcon icon={faFilter} className="filtro-icono" />
           <select value={filtroRol} onChange={(e) => setFiltroRol(e.target.value)}>
             <option value="TODOS">Todos los roles</option>
-            <option value="ADMIN_EMPRESA">Administrador</option>
+            <option value="ADMIN_INDUSYNC">Super Admin</option>
+            <option value="ADMIN_EMPRESA">Admin Empresa</option>
             <option value="TECNICO">Técnico</option>
             <option value="OPERARIO">Operario</option>
           </select>
         </div>
       </div>
 
-      {/* ===== TABLA DE USUARIOS ===== */}
+      {/* TABLA DE USUARIOS */}
       <div className="table-card">
         <div className="table-responsive">
           <table className="modern-table">
@@ -241,19 +323,20 @@ const Usuarios = () => {
                 <th>Email</th>
                 <th>Rol</th>
                 <th>Empresa</th>
+                <th>Estado</th>
                 <th>Acciones</th>
               </tr>
             </thead>
             <tbody>
-              {usuariosPaginados.map((u) => (
-                <tr key={u.id_usuario}>
+              {usuariosPaginados && usuariosPaginados.length > 0 && usuariosPaginados.map((u) => (
+                <tr key={u.id}>
                   <td>
                     <div className="user-cell">
                       <div className="user-avatar">
-                        {(u.nombre || u.nombre_usuario || 'U').charAt(0).toUpperCase()}
+                        {(u.nombre || 'U').charAt(0).toUpperCase()}
                       </div>
                       <div className="user-info">
-                        <strong>{u.nombre || u.nombre_usuario || 'Sin nombre'}</strong>
+                        <strong>{u.nombre}</strong>
                       </div>
                     </div>
                   </td>
@@ -264,20 +347,26 @@ const Usuarios = () => {
                   </td>
                   <td>
                     <span className={`rol-badge ${getRolClass(u.rol)}`}>
-                      <FontAwesomeIcon icon={getRolIcon(u.rol)} /> {u.rol || 'OPERARIO'}
+                      <FontAwesomeIcon icon={getRolIcon(u.rol)} /> {u.rol}
                     </span>
                   </td>
                   <td>
                     <span className="empresa-cell">
-                      <FontAwesomeIcon icon={faBuilding} /> {u.empresa || 'Sin empresa'}
+                      <FontAwesomeIcon icon={faBuilding} /> {u.empresa}
+                    </span>
+                  </td>
+                  <td>
+                    <span className={`estado-badge ${u.activo ? 'activo' : 'inactivo'}`}>
+                      <FontAwesomeIcon icon={u.activo ? faCheckCircle : faTimesCircle} size="xs" />
+                      {u.activo ? ' Activo' : ' Inactivo'}
                     </span>
                   </td>
                   <td>
                     <div className="action-buttons">
-                      <button className="btn-icon btn-edit" onClick={() => alert('Función editar próximamente')} title="Editar">
+                      <button className="btn-icon btn-edit" onClick={() => alert('Función editar: Implementar PATCH /api/admin/usuarios/:id')} title="Editar">
                         <FontAwesomeIcon icon={faEdit} />
                       </button>
-                      <button className="btn-icon btn-delete" onClick={() => handleEliminar(u.id_usuario)} title="Eliminar">
+                      <button className="btn-icon btn-delete" onClick={() => handleEliminar(u.id)} title="Eliminar">
                         <FontAwesomeIcon icon={faTrash} />
                       </button>
                     </div>
@@ -285,13 +374,13 @@ const Usuarios = () => {
                 </tr>
               ))}
               
-              {usuariosPaginados.length === 0 && (
+              {(!usuariosPaginados || usuariosPaginados.length === 0) && (
                 <tr>
-                  <td colSpan="5" className="empty-state">
+                  <td colSpan="6" className="empty-state">
                     <FontAwesomeIcon icon={faUserPlus} size="3x" />
                     <p>
-                      {usuarios.length === 0 
-                        ? 'No hay usuarios registrados en tu empresa.' 
+                      {usuarios && usuarios.length === 0 
+                        ? 'No hay usuarios registrados.' 
                         : 'No se encontraron usuarios con los filtros aplicados.'}
                     </p>
                   </td>
@@ -301,7 +390,7 @@ const Usuarios = () => {
           </table>
         </div>
 
-        {usuariosFiltrados.length > 0 && (
+        {usuariosFiltrados && usuariosFiltrados.length > 0 && (
           <Pagination
             currentPage={currentPage}
             totalPages={totalPages}
@@ -313,7 +402,7 @@ const Usuarios = () => {
         )}
       </div>
 
-      {/* ===== MODAL NUEVO USUARIO ===== */}
+      {/* MODAL NUEVO USUARIO */}
       {showModal && (
         <div className="modal-overlay" onClick={() => setShowModal(false)}>
           <div className="modal-content" onClick={(e) => e.stopPropagation()}>
@@ -339,9 +428,9 @@ const Usuarios = () => {
               <div className="form-group">
                 <label>Rol</label>
                 <select name="rol" value={formData.rol} onChange={handleChange} required>
-                  <option value="OPERARIO">Operario (solo lectura)</option>
-                  <option value="TECNICO">Técnico (mantenimiento)</option>
-                  <option value="ADMIN_EMPRESA">Administrador</option>
+                  <option value="OPERARIO">Operario</option>
+                  <option value="TECNICO">Técnico</option>
+                  <option value="ADMIN_EMPRESA">Administrador de Empresa</option>
                 </select>
               </div>
               <div className="modal-actions">

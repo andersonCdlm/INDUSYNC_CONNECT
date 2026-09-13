@@ -1,3 +1,8 @@
+/* ============================================================
+  FacturacionTable.css — Estilos para tabla de facturación
+  INDUSYNC CONNECT
+  ============================================================ */
+
 .facturacion-container {
   background: white;
   border-radius: 12px;
@@ -24,8 +29,18 @@
   margin: 0;
   font-size: 20px;
   color: var(--text, #0f172a);
+  display: flex;
+  align-items: center;
 }
 
+/* ✅ Icono del título (Tarjeta de crédito) */
+.section-icon {
+  margin-right: 8px;
+  color: #3b82f6;
+  font-size: 22px;
+}
+
+/* ✅ Badge total con icono alineado */
 .badge-total {
   background: #f59e0b;
   color: white;
@@ -33,6 +48,13 @@
   border-radius: 20px;
   font-size: 12px;
   font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.badge-total svg {
+  font-size: 12px;
 }
 
 .facturacion-filtros {
@@ -42,12 +64,31 @@
   flex-wrap: wrap;
 }
 
+/* ✅ Wrapper del buscador para posicionar el icono */
+.buscador-wrapper {
+  position: relative;
+  flex: 1;
+  max-width: 400px;
+}
+
+/* ✅ Icono de lupa dentro del input */
+.search-icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #94a3b8;
+  font-size: 14px;
+  pointer-events: none;
+  z-index: 1;
+}
+
 .buscador-input {
-  padding: 10px 16px;
+  padding: 10px 16px 10px 42px; /* ✅ Aumentado a 42px para asegurar que no se pegue al texto */
   border: 1px solid var(--border, #e2e8f0);
   border-radius: 8px;
   font-size: 14px;
-  width: 320px;
+  width: 100%;
   background: white;
   color: var(--text, #0f172a);
   transition: all 0.2s;
@@ -128,6 +169,14 @@
   font-weight: 600;
   color: var(--text, #0f172a);
   font-size: 14px;
+  display: flex;
+  align-items: center;
+}
+
+.empresa-icon {
+  margin-right: 6px;
+  color: #3b82f6;
+  font-size: 12px;
 }
 
 .factura-id {
@@ -136,20 +185,36 @@
   font-family: 'Courier New', monospace;
 }
 
+/* ✅ Monto con icono de dólar alineado */
 .monto {
   font-weight: 700;
   color: var(--text, #0f172a);
   font-family: 'Courier New', monospace;
   font-size: 14px;
+  display: inline-flex;
+  align-items: center;
 }
 
+.monto-icon {
+  margin-right: 4px;
+  color: #10b981;
+  font-size: 12px;
+}
+
+/* ✅ Badge de estado con icono alineado */
 .badge-estado {
   padding: 6px 16px;
   border-radius: 20px;
   font-size: 11px;
   font-weight: 600;
   text-transform: uppercase;
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.badge-estado svg {
+  font-size: 11px;
 }
 
 .badge-estado.pendiente {
@@ -167,10 +232,18 @@
   color: #065f46;
 }
 
+/* ✅ Fecha con icono de calendario alineado */
 .fecha {
   font-size: 13px;
   color: var(--text-muted, #64748b);
   white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+}
+
+.fecha-icon {
+  margin-right: 6px;
+  font-size: 12px;
 }
 
 .metodo-pago {
@@ -178,6 +251,7 @@
   color: var(--text, #0f172a);
 }
 
+/* ✅ Botones de acción con iconos alineados */
 .action-buttons {
   display: flex;
   gap: 6px;
@@ -193,6 +267,14 @@
   cursor: pointer;
   transition: all 0.2s;
   white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.action-buttons button svg {
+  font-size: 13px;
 }
 
 .btn-editar {
@@ -239,6 +321,7 @@
   background: #9ca3af;
   cursor: not-allowed;
   opacity: 0.6;
+  transform: none;
 }
 
 .btn-cancelar {
@@ -255,6 +338,7 @@
   background: #9ca3af;
   cursor: not-allowed;
   opacity: 0.6;
+  transform: none;
 }
 
 .form-input,
@@ -275,6 +359,7 @@
   box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
 }
 
+/* ✅ Estados vacíos con iconos centrados */
 .sin-datos,
 .sin-resultados {
   text-align: center;
@@ -284,8 +369,15 @@
 
 .sin-datos-icon,
 .sin-resultados-icon {
-  font-size: 48px;
   margin-bottom: 12px;
+  display: flex;
+  justify-content: center;
+  color: #10b981;
+}
+
+.sin-datos-icon svg,
+.sin-resultados-icon svg {
+  color: #10b981;
 }
 
 .sin-datos {
@@ -316,10 +408,14 @@
   font-weight: 600;
 }
 
+/* ✅ Valores del resumen con iconos alineados */
 .resumen-valor {
   font-size: 24px;
   font-weight: 700;
   color: var(--text, #0f172a);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .resumen-valor.pendiente {
@@ -340,8 +436,103 @@
   border-left: 2px solid var(--border, #e2e8f0);
 }
 
-/* Responsive */
+/* ============================================================
+   ✅ NUEVO: ESTILOS DE PAGINACIÓN
+   ============================================================ */
+.pagination-container {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 0 0 0;
+  margin-top: 16px;
+  border-top: 1px solid var(--border, #e2e8f0);
+}
+
+.pagination-info {
+  font-size: 13px;
+  color: var(--text-muted, #64748b);
+  font-weight: 500;
+}
+
+.pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.items-per-page {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-muted, #64748b);
+}
+
+.items-per-page select {
+  padding: 6px 10px;
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: 6px;
+  font-size: 13px;
+  background: white;
+  color: var(--text, #0f172a);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.items-per-page select:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.pagination-buttons {
+  display: flex;
+  gap: 4px;
+}
+
+.pagination-btn {
+  padding: 8px 12px;
+  border: 1px solid var(--border, #e2e8f0);
+  background: white;
+  color: var(--text, #0f172a);
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  transition: all 0.2s;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+}
+
+.pagination-btn:hover:not(:disabled) {
+  background: #f8fafc;
+  border-color: #3b82f6;
+  color: #3b82f6;
+  transform: translateY(-1px);
+}
+
+.pagination-btn.active {
+  background: #3b82f6;
+  color: white;
+  border-color: #3b82f6;
+}
+
+.pagination-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
 @media (max-width: 1024px) {
+  .buscador-wrapper {
+    max-width: 100%;
+  }
+  
   .buscador-input {
     width: 100%;
   }
@@ -395,5 +586,34 @@
     border-left: none;
     border-top: 2px solid var(--border, #e2e8f0);
     padding-top: 16px;
+  }
+
+  /* ✅ Responsive para paginación en móviles */
+  .pagination-container {
+    flex-direction: column;
+    gap: 12px;
+    align-items: flex-start;
+  }
+  
+  .pagination-controls {
+    flex-direction: column;
+    width: 100%;
+    align-items: stretch;
+  }
+  
+  .items-per-page {
+    justify-content: space-between;
+    width: 100%;
+  }
+  
+  .pagination-buttons {
+    justify-content: center;
+    flex-wrap: wrap;
+    width: 100%;
+  }
+  
+  .pagination-btn {
+    flex: 1;
+    min-width: 40px;
   }
 }

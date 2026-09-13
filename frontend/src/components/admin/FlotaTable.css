@@ -1,3 +1,8 @@
+/* ============================================================
+  FlotaTable.css — Estilos para tabla de flota
+  INDUSYNC CONNECT
+  ============================================================ */
+
 .flota-container {
   background: white;
   border-radius: 12px;
@@ -24,6 +29,14 @@
   margin: 0;
   font-size: 20px;
   color: var(--text, #0f172a);
+  display: flex;
+  align-items: center;
+}
+
+.section-icon {
+  margin-right: 8px;
+  color: #3b82f6;
+  font-size: 22px;
 }
 
 .badge-warning {
@@ -33,6 +46,13 @@
   border-radius: 20px;
   font-size: 12px;
   font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.badge-warning svg {
+  font-size: 12px;
 }
 
 .flota-filtros {
@@ -42,12 +62,30 @@
   flex-wrap: wrap;
 }
 
+/* buscador */
+.buscador-wrapper {
+  position: relative;
+  flex: 1;
+  max-width: 400px;
+}
+
+.search-icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #94a3b8;
+  font-size: 14px;
+  pointer-events: none;
+  z-index: 1;
+}
+
 .buscador-input {
-  padding: 10px 16px;
+  padding: 10px 16px 10px 42px;
   border: 1px solid var(--border, #e2e8f0);
   border-radius: 8px;
   font-size: 14px;
-  width: 320px;
+  width: 100%;
   background: white;
   color: var(--text, #0f172a);
   transition: all 0.2s;
@@ -60,19 +98,29 @@
 }
 
 .filtro-select {
-  padding: 10px 16px;
+  padding: 10px 32px 10px 16px; /* Solo espacio a la derecha para la flecha */
   border: 1px solid var(--border, #e2e8f0);
   border-radius: 8px;
   font-size: 14px;
   background: white;
   color: var(--text, #0f172a);
   cursor: pointer;
-  min-width: 200px;
+  min-width: 220px;
+  transition: all 0.2s;
+  appearance: none; 
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2364748b' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+}
+
+.filtro-select:hover {
+  border-color: #cbd5e1;
 }
 
 .filtro-select:focus {
   outline: none;
   border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
 }
 
 .tabla-responsive {
@@ -135,6 +183,43 @@
   font-family: 'Courier New', monospace;
 }
 
+.empresa-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.empresa-nombre {
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+  color: var(--text, #0f172a);
+}
+
+.empresa-icon {
+  margin-right: 6px;
+  color: #3b82f6;
+  font-size: 12px;
+}
+
+.empresa-nit {
+  font-size: 11px;
+  color: var(--text-muted, #64748b);
+  font-family: 'Courier New', monospace;
+}
+
+/* Celda de ubicación con icono */
+.ubicacion-cell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ubicacion-icon {
+  color: #94a3b8;
+  font-size: 12px;
+}
+
 .ubicacion {
   color: var(--text, #0f172a);
   font-size: 14px;
@@ -150,8 +235,14 @@
   font-weight: 600;
   padding: 4px 10px;
   border-radius: 6px;
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-size: 13px;
+}
+
+.tiempo-icon {
+  font-size: 11px;
 }
 
 .tiempo.advertencia {
@@ -200,6 +291,14 @@
   cursor: pointer;
   transition: all 0.2s;
   white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.action-buttons button svg {
+  font-size: 13px;
 }
 
 .btn-editar {
@@ -237,9 +336,16 @@
   color: white;
 }
 
-.btn-guardar:hover {
+.btn-guardar:hover:not(:disabled) {
   background: #059669;
   transform: scale(1.05);
+}
+
+.btn-guardar:disabled {
+  background: #9ca3af;
+  cursor: not-allowed;
+  opacity: 0.6;
+  transform: none;
 }
 
 .btn-cancelar {
@@ -247,9 +353,16 @@
   color: white;
 }
 
-.btn-cancelar:hover {
+.btn-cancelar:hover:not(:disabled) {
   background: #4b5563;
   transform: scale(1.05);
+}
+
+.btn-cancelar:disabled {
+  background: #9ca3af;
+  cursor: not-allowed;
+  opacity: 0.6;
+  transform: none;
 }
 
 .form-input {
@@ -275,9 +388,14 @@
 }
 
 .sin-resultados-icon {
-  font-size: 48px;
   color: #10b981;
   margin-bottom: 12px;
+  display: flex;
+  justify-content: center;
+}
+
+.sin-resultados-icon svg {
+  color: #10b981;
 }
 
 .flota-resumen {
@@ -306,6 +424,9 @@
   font-size: 24px;
   font-weight: 700;
   color: var(--text, #0f172a);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .resumen-valor.critico {
@@ -316,19 +437,116 @@
   color: #f59e0b;
 }
 
-/* Responsive */
+/* ============================================================
+  ESTILOS DE PAGINACIÓN
+  ============================================================ */
+.pagination-container {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 0 0 0;
+  margin-top: 16px;
+  border-top: 1px solid var(--border, #e2e8f0);
+}
+
+.pagination-info {
+  font-size: 13px;
+  color: var(--text-muted, #64748b);
+  font-weight: 500;
+}
+
+.pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.items-per-page {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-muted, #64748b);
+}
+
+.items-per-page select {
+  padding: 6px 10px;
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: 6px;
+  font-size: 13px;
+  background: white;
+  color: var(--text, #0f172a);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.items-per-page select:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.pagination-buttons {
+  display: flex;
+  gap: 4px;
+}
+
+.pagination-btn {
+  padding: 8px 12px;
+  border: 1px solid var(--border, #e2e8f0);
+  background: white;
+  color: var(--text, #0f172a);
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  transition: all 0.2s;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+}
+
+.pagination-btn:hover:not(:disabled) {
+  background: #f8fafc;
+  border-color: #3b82f6;
+  color: #3b82f6;
+  transform: translateY(-1px);
+}
+
+.pagination-btn.active {
+  background: #3b82f6;
+  color: white;
+  border-color: #3b82f6;
+}
+
+.pagination-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* ============================================================
+  RESPONSIVE
+  ============================================================ */
 @media (max-width: 1024px) {
+  .buscador-wrapper {
+    max-width: 100%;
+  }
+  
   .buscador-input {
     width: 100%;
   }
   
   .filtro-select {
     width: 100%;
+    min-width: unset;
   }
   
   .flota-filtros {
     flex-direction: column;
     width: 100%;
+    gap: 12px;
   }
 }
 
@@ -363,5 +581,34 @@
   .flota-resumen {
     flex-direction: column;
     gap: 16px;
+  }
+
+  /* Paginación */
+  .pagination-container {
+    flex-direction: column;
+    gap: 12px;
+    align-items: flex-start;
+  }
+  
+  .pagination-controls {
+    flex-direction: column;
+    width: 100%;
+    align-items: stretch;
+  }
+  
+  .items-per-page {
+    justify-content: space-between;
+    width: 100%;
+  }
+  
+  .pagination-buttons {
+    justify-content: center;
+    flex-wrap: wrap;
+    width: 100%;
+  }
+  
+  .pagination-btn {
+    flex: 1;
+    min-width: 40px;
   }
 }

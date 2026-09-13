@@ -1,3 +1,7 @@
+/* ============================================================
+  Sidebar.jsx — Menú lateral del Panel 
+  (INDUSYNC CONNECT)
+  ============================================================ */
 import React from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -46,6 +50,7 @@ const Sidebar = () => {
       <div className="logo">
         <h1>INDUSYNC</h1>
         <span>CONNECT</span>
+        <h5>Monitoreo predictivo de maquinaria industrial</h5>
       </div>
       
       <nav className="sidebar-nav">

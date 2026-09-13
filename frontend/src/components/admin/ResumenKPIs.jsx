@@ -4,18 +4,28 @@
   ============================================================ */
 
 import React, { useEffect, useMemo } from 'react';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import {
+  faBuilding,
+  faSackDollar,
+  faChartColumn,
+  faTruck,
+  faChartLine,
+  faChartPie,
+  faSpinner
+} from '@fortawesome/free-solid-svg-icons';
 import { formatoCOP } from '../../utils/formatters';
 import { 
   BarChart, Bar, PieChart, Pie, Cell,
-  XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
-  AreaChart, Area
+  XAxis, YAxis, CartesianGrid, Tooltip, Legend,
+  ResponsiveContainer, AreaChart, Area
 } from 'recharts';
 import './ResumenKPIs.css';
 
 const ResumenKPIs = ({ mrr, flota, empresas }) => {
   // Debug
   useEffect(() => {
-    console.log('📊 DATOS RECIBIDOS EN ResumenKPIs:', { mrr, flota, empresas });
+    console.log('DATOS RECIBIDOS EN ResumenKPIs:', { mrr, flota, empresas });
   }, [mrr, flota, empresas]);
 
   // Datos para gráfico de MRR por plan
@@ -68,7 +78,9 @@ const ResumenKPIs = ({ mrr, flota, empresas }) => {
       {/* KPIs Principales */}
       <section className="kpis hv-seccion">
         <div className="kpi-card">
-          <div className="kpi-icon verde">🏢</div>
+          <div className="kpi-icon Empresa">
+            <FontAwesomeIcon icon={faBuilding} />
+          </div>
           <div>
             <p>Clientes Activos</p>
             <h3>{mrr?.clientes_activos ?? 0}</h3>
@@ -77,7 +89,9 @@ const ResumenKPIs = ({ mrr, flota, empresas }) => {
         </div>
 
         <div className="kpi-card">
-          <div className="kpi-icon morado">💰</div>
+          <div className="kpi-icon mrr">
+            <FontAwesomeIcon icon={faSackDollar} />
+          </div>
           <div>
             <p>MRR</p>
             <h3>{formatoCOP(mrr?.mrr)}</h3>
@@ -86,7 +100,9 @@ const ResumenKPIs = ({ mrr, flota, empresas }) => {
         </div>
 
         <div className="kpi-card">
-          <div className="kpi-icon azul">📊</div>
+          <div className="kpi-icon arpu">
+            <FontAwesomeIcon icon={faChartColumn} />
+          </div>
           <div>
             <p>ARPU</p>
             <h3>{formatoCOP(mrr?.arpu)}</h3>
@@ -95,7 +111,9 @@ const ResumenKPIs = ({ mrr, flota, empresas }) => {
         </div>
 
         <div className="kpi-card">
-          <div className="kpi-icon naranja">🚛</div>
+          <div className="kpi-icon flota">
+            <FontAwesomeIcon icon={faTruck} />
+          </div>
           <div>
             <p>Flota Global</p>
             <h3>{flota?.total ?? 0}</h3>
@@ -109,7 +127,10 @@ const ResumenKPIs = ({ mrr, flota, empresas }) => {
         
         {/* Gráfico 1: MRR por Plan */}
         <div className="grafico-card">
-          <h3 className="grafico-titulo">💰 MRR por Plan</h3>
+          <h3 className="grafico-titulo">
+            <FontAwesomeIcon icon={faSackDollar} className="icon-titulo" />
+            {' '}MRR por Plan
+          </h3>
           <ResponsiveContainer width="100%" height={300}>
             <BarChart data={datosMRRPorPlan} margin={{ top: 20, right: 20, left: 0, bottom: 5 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
@@ -128,7 +149,10 @@ const ResumenKPIs = ({ mrr, flota, empresas }) => {
 
         {/* Gráfico 2: Distribución de Flota */}
         <div className="grafico-card">
-          <h3 className="grafico-titulo">🚛 Distribución de Flota</h3>
+          <h3 className="grafico-titulo">
+            <FontAwesomeIcon icon={faTruck} className="icon-titulo" />
+            {' '}Distribución de Flota
+          </h3>
           <ResponsiveContainer width="100%" height={300}>
             <PieChart>
               <Pie
@@ -153,7 +177,10 @@ const ResumenKPIs = ({ mrr, flota, empresas }) => {
 
         {/* Gráfico 3: Tendencia de MRR (Sin 'full-width' para alinearse en 3 columnas) */}
         <div className="grafico-card">
-          <h3 className="grafico-titulo">📈 Tendencia MRR (6 meses)</h3>
+          <h3 className="grafico-titulo">
+            <FontAwesomeIcon icon={faChartLine} className="icon-titulo" />
+            {' '}Tendencia MRR (6 meses)
+          </h3>
           <ResponsiveContainer width="100%" height={300}>
             <AreaChart data={datosTendenciaMRR} margin={{ top: 20, right: 20, left: 0, bottom: 5 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />

@@ -1,7 +1,6 @@
 /* ============================================================
   AdminNavBar.jsx — Menú horizontal del Panel de Super-Admin
   (INDUSYNC CONNECT)
-  Autor: Luis Anderson Tique Pinto
   ============================================================ */
 
 import React from 'react';

@@ -1,3 +1,8 @@
+/* ============================================================
+  Header.css — Componente de cabecera con información del usuario
+  (INDUSYNC CONNECT)
+  ============================================================ */
+
 .app-header {
   display: flex;
   justify-content: space-between;
@@ -6,11 +11,16 @@
   background: #0d1b2a;
   color: white;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+
+  position: sticky;
+  top: 0;
+  z-index: 1001; 
 }
 
 .header-left {
   display: flex;
   align-items: center;
+  gap: 16px;
 }
 
 .badge-sync {
@@ -36,10 +46,17 @@
   border: 1px solid rgba(239, 68, 68, 0.3);
 }
 
+.header-logo {
+  height: 60px; 
+  width: auto;
+  border-radius: 10px;
+  object-fit: contain;
+}
+
 .header-right {
   display: flex;
   align-items: center;
-  gap: 20px;
+  gap: 10px;
 }
 
 .user-info {
@@ -56,7 +73,7 @@
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+  background: linear-gradient(135deg, #77e0ee, #1d4ed8);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -111,7 +128,7 @@
   align-items: center;
   gap: 8px;
   padding: 8px 16px;
-  background: #ef4444;
+  background: linear-gradient(135deg, #065596b2 0%, #8dd3ff 100%);
   color: white;
   border: none;
   border-radius: 8px;
@@ -122,6 +139,6 @@
 }
 
 .btn-logout:hover {
-  background: #dc2626;
+  background: #1c6dd6;
   transform: translateY(-1px);
 }

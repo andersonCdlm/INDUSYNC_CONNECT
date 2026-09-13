@@ -26,6 +26,16 @@ const timeAgo = (fechaISO) => {
   return `hace ${Math.floor(s / 86400)} d`;
 };
 
+// --- Función helper para obtener campo con múltiples posibles nombres ---
+const getField = (obj, possibleNames, defaultValue = null) => {
+  for (const name of possibleNames) {
+    if (obj[name] !== undefined && obj[name] !== null) {
+      return obj[name];
+    }
+  }
+  return defaultValue;
+};
+
 // --- Componente de Paginación ---
 const Pagination = ({ currentPage, totalPages, onPageChange, itemsPerPage, onItemsPerPageChange, totalItems }) => {
   const getPages = () => {
@@ -84,59 +94,44 @@ const Dispositivos = () => {
   const cargarDispositivos = async () => {
     const token = localStorage.getItem('token');
     const userStr = localStorage.getItem('user');
-    
+
     let user = null;
     try {
       user = userStr ? JSON.parse(userStr) : null;
     } catch (e) {
       console.error('Error al parsear usuario del localStorage:', e);
     }
-    
     setUserInfo(user);
-    
+
     try {
       setLoading(true);
       const response = await axios.get(`${API_MANAGE}/api/devices`, {
         headers: { Authorization: `Bearer ${token}` }
       });
-      
+
+      console.log('📡 Response del backend:', response.data); // DEBUG
+
       let data = response.data.data || response.data;
       if (!Array.isArray(data)) data = [];
+
+      // Normalizar datos con fallbacks para diferentes nombres de campos
+      const dispositivosNormalizados = data.map(d => ({
+        id: getField(d, ['id_dispositivo', 'id', 'device_id', 'deviceId'], 'N/A'),
+        nombre: getField(d, ['nombre_maquina', 'nombre', 'name', 'machine_name', 'nombreDispositivo'], ''),
+        ubicacion: getField(d, ['ubicacion_obra', 'ubicacion', 'location', 'work_location', 'ubicacionObra'], ''),
+        estado: getField(d, ['estado', 'status', 'state'], 'INACTIVO'),
+        temperatura: getField(d, ['temperatura', 'temp', 'temperature'], null),
+        ultimaConexion: getField(d, ['ultima_conexion', 'last_sync', 'lastConnection', 'ultimaConexion', 'last_connection'], null),
+        // Guardar el objeto original por si necesitamos otros campos
+        original: d
+      }));
+
+      console.log('📦 Dispositivos normalizados:', dispositivosNormalizados); // DEBUG
       
-      console.log('Dispositivos del backend:', data);
-      console.log('Usuario:', user);
-      
-      if (user && (user.id_empresa || user.empresa_id)) {
-        const userRole = (user.role || user.rol || user.tipo_usuario || '').toUpperCase();
-        const userIdEmpresa = Number(user.id_empresa || user.empresa_id);
-        
-        console.log('Rol:', userRole);
-        console.log('ID Empresa:', userIdEmpresa);
-        
-        const esAdminGlobal = userRole.includes('ADMIN_INDUSYNC') || userRole.includes('SUPERADMIN');
-        
-        if (!esAdminGlobal) {
-          const antes = data.length;
-          data = data.filter(d => {
-            const devEmpresa = Number(
-              d.id_empresa ?? d.empresa_id ?? d.idEmpresa ?? d.empresa ?? d.company_id ?? 0
-            );
-            
-            console.log('Dispositivo ' + (d.id_dispositivo || d.id) + ':', {
-              id_empresa: d.id_empresa,
-              'Coincide?': devEmpresa === userIdEmpresa
-            });
-            
-            return devEmpresa === userIdEmpresa;
-          });
-          console.log('Filtrado: ' + antes + ' -> ' + data.length);
-        }
-      }
-      
-      setDispositivos(data);
+      setDispositivos(dispositivosNormalizados);
       setError(null);
     } catch (err) {
-      console.error('Error cargando dispositivos:', err);
+      console.error('❌ Error cargando dispositivos:', err);
       setError('No se pudieron cargar los dispositivos.');
     } finally {
       setLoading(false);
@@ -145,9 +140,9 @@ const Dispositivos = () => {
 
   const dispositivosFiltrados = useMemo(() => {
     return dispositivos.filter(d => {
-      const codigo = (d.id_dispositivo || '').toLowerCase();
-      const nombre = (d.nombre_maquina || '').toLowerCase();
-      const ubicacion = (d.ubicacion_obra || '').toLowerCase();
+      const codigo = (d.id || '').toLowerCase();
+      const nombre = (d.nombre || '').toLowerCase();
+      const ubicacion = (d.ubicacion || '').toLowerCase();
       const estado = (d.estado || '').toUpperCase();
       
       const coincideBusqueda = 
@@ -178,11 +173,11 @@ const Dispositivos = () => {
 
   const handleEliminar = async (e, id, nombre) => {
     e.stopPropagation();
-    if (!window.confirm('¿Está seguro de eliminar "' + nombre + '"?')) return;
+    if (!window.confirm(`¿Está seguro de eliminar "${nombre || 'este dispositivo'}"?`)) return;
     
     const token = localStorage.getItem('token');
     try {
-      await axios.delete(API_MANAGE + '/api/devices/' + id, {
+      await axios.delete(`${API_MANAGE}/api/devices/${id}`, {
         headers: { Authorization: 'Bearer ' + token }
       });
       cargarDispositivos();
@@ -237,7 +232,8 @@ const Dispositivos = () => {
             <p>
               {dispositivos.length} dispositivos registrados · 
               {dispositivos.filter(d => String(d.estado).toUpperCase().includes('ACTIV')).length} activos
-              {userInfo?.id_empresa && ' · Empresa ID: ' + userInfo.id_empresa}
+              {userInfo?.id_empresa && ` · Empresa ID: ${userInfo.id_empresa}`}
+              {userInfo?.empresa_id && ` · Empresa ID: ${userInfo.empresa_id}`}
             </p>
           </div>
           <div className="disp-header-actions">
@@ -295,68 +291,67 @@ const Dispositivos = () => {
             </thead>
             <tbody>
               {dispositivosPaginados.map((d) => {
-                const id = d.id_dispositivo || d.id;
                 const estadoClass = getEstadoClass(d.estado);
                 const temp = d.temperatura != null ? Number(d.temperatura) : null;
                 const tempClass = getTempClass(temp);
                 
                 return (
                   <tr 
-                    key={id} 
+                    key={d.id} 
                     className="disp-row-clickable"
-                    onClick={() => handleVerDetalles(id)}
+                    onClick={() => handleVerDetalles(d.id)}
                   >
                     <td>
                       <div className="disp-equipo-cell">
                         <span className="disp-equipo-codigo">
-                          <FontAwesomeIcon icon={faMicrochip} /> {d.id_dispositivo || '—'}
+                          <FontAwesomeIcon icon={faMicrochip} /> {d.id}
                         </span>
-                        <span className="disp-equipo-id">ID: {d.id_dispositivo || '—'}</span>
+                        <span className="disp-equipo-id">ID: {d.id}</span>
                       </div>
                     </td>
                     <td>
                       <div className="disp-nombre-cell">
-                        <strong>{d.nombre_maquina || 'Sin nombre'}</strong>
+                        <strong>{d.nombre || 'Sin nombre'}</strong>
                         <span className="disp-ubicacion">
-                          <FontAwesomeIcon icon={faMapMarkerAlt} size="xs" /> {d.ubicacion_obra || '—'}
+                          <FontAwesomeIcon icon={faMapMarkerAlt} size="xs" /> {d.ubicacion || '—'}
                         </span>
                       </div>
                     </td>
                     <td>
-                      <span className={'disp-estado-badge ' + estadoClass}>
+                      <span className={`disp-estado-badge ${estadoClass}`}>
                         <span className="estado-dot"></span>
                         {estadoClass === 'activo' ? 'ACTIVO' : estadoClass === 'mantenimiento' ? 'MANTENIMIENTO' : 'INACTIVO'}
                       </span>
                     </td>
                     <td>
-                      <span className={'disp-sensor-value ' + tempClass}>
+                      <span className={`disp-sensor-value ${tempClass}`}>
                         <FontAwesomeIcon icon={faThermometerHalf} />
-                        {temp != null ? temp.toFixed(1) + '°C' : '--'}
+                        {temp != null ? `${temp.toFixed(1)}°C` : '--'}
                       </span>
                     </td>
                     <td className="disp-time-cell">
                       <FontAwesomeIcon icon={faClock} size="sm" />
-                      {timeAgo(d.ultima_conexion)}
+                      {timeAgo(d.ultimaConexion)}
                     </td>
                     <td>
                       <div className="disp-action-buttons" onClick={(e) => e.stopPropagation()}>
                         <button 
                           className="disp-btn-ver" 
-                          onClick={() => handleVerDetalles(id)}
+                          onClick={() => handleVerDetalles(d.id)}
                           title="Ver hoja de vida"
                         >
                           <FontAwesomeIcon icon={faEye} />
                         </button>
                         <button 
                           className="disp-btn-editar" 
-                          onClick={() => navigate('/nueva-maquina?id=' + id)}
+                          onClick={() => navigate(`/nueva-maquina?id=${d.id}`)}
                           title="Editar"
                         >
                           <FontAwesomeIcon icon={faEdit} />
                         </button>
                         <button 
                           className="disp-btn-eliminar" 
-                          onClick={(e) => handleEliminar(e, id, d.nombre_maquina)}
+                          onClick={(e) => handleEliminar(e, d.id, d.nombre)}
                           title="Eliminar"
                         >
                           <FontAwesomeIcon icon={faTrash} />

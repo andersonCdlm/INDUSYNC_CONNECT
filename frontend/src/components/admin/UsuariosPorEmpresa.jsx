@@ -1,4 +1,29 @@
+/* ============================================================
+  UsuariosPorEmpresa.jsx : Gestionar usuarios
+  INDUSYNC CONNECT
+  ============================================================ */
+
 import React, { useState, useMemo } from 'react';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import {
+  faUsers,
+  faSearch,
+  faUser,
+  faCrown,
+  faBriefcase,
+  faWrench,
+  faEye,
+  faCheckCircle,
+  faTimesCircle,
+  faSave,
+  faTimes,
+  faEdit,
+  faBuilding,
+  faEnvelope,
+  faIdBadge,
+  faPowerOff,
+  faSpinner
+} from '@fortawesome/free-solid-svg-icons';
 import { updateUsuario } from '../../services/adminApi';
 import './UsuariosPorEmpresa.css';
 
@@ -9,7 +34,7 @@ const UsuariosPorEmpresa = ({ usuarios }) => {
   const [editForm, setEditForm] = useState({});
   const [guardando, setGuardando] = useState(false);
 
-  console.log('👥 Usuarios recibidos:', usuarios);
+  console.log('Usuarios recibidos:', usuarios);
 
   // Agrupar usuarios por empresa
   const usuariosPorEmpresa = useMemo(() => {
@@ -66,11 +91,11 @@ const UsuariosPorEmpresa = ({ usuarios }) => {
   // Obtener ícono de rol
   const getRolIcon = (rol) => {
     switch(rol?.toLowerCase()) {
-      case 'admin_indusync': return '👑';
-      case 'admin_empresa': return '👔';
-      case 'tecnico': return '🔧';
-      case 'cliente_lectura': return '👁️';
-      default: return '👤';
+      case 'admin_indusync': return faCrown;
+      case 'admin_empresa': return faBriefcase;
+      case 'tecnico': return faWrench;
+      case 'cliente_lectura': return faEye;
+      default: return faUser;
     }
   };
 
@@ -94,12 +119,12 @@ const UsuariosPorEmpresa = ({ usuarios }) => {
         nombre_usuario: editForm.nombre_usuario,
         email: editForm.email
       });
-      alert('✅ Usuario actualizado correctamente');
+      alert('Usuario actualizado correctamente');
       cancelarEdicion();
       window.location.reload();
     } catch (err) {
       console.error('Error guardando:', err);
-      alert('❌ No se pudo guardar el cambio');
+      alert('No se pudo guardar el cambio');
     } finally {
       setGuardando(false);
     }
@@ -115,11 +140,11 @@ const UsuariosPorEmpresa = ({ usuarios }) => {
       await updateUsuario(usuario.id_usuario, {
         activo: !usuario.activo
       });
-      alert(usuario.activo ? '🔒 Usuario desactivado' : '✅ Usuario activado');
+      alert(usuario.activo ? 'Usuario desactivado' : 'Usuario activado');
       window.location.reload();
     } catch (err) {
       console.error('Error:', err);
-      alert('❌ No se pudo cambiar el estado');
+      alert('No se pudo cambiar el estado');
     }
   };
 
@@ -135,18 +160,24 @@ const UsuariosPorEmpresa = ({ usuarios }) => {
     <section className="usuarios-container card">
       <div className="usuarios-header">
         <div className="usuarios-title">
-          <h2>Usuarios por Empresa</h2>
+          <h2>
+            <FontAwesomeIcon icon={faUsers} className="icon-title" />
+            Usuarios por Empresa
+          </h2>
           <span className="badge-total">{totalUsuarios} usuarios</span>
         </div>
         
         <div className="usuarios-filtros">
-          <input
-            type="text"
-            placeholder="🔍 Buscar por nombre, email o rol..."
-            value={busqueda}
-            onChange={(e) => setBusqueda(e.target.value)}
-            className="buscador-input"
-          />
+          <div className="buscador-wrapper">
+            <FontAwesomeIcon icon={faSearch} className="icon-buscador" />
+            <input
+              type="text"
+              placeholder="Buscar por nombre, email o rol..."
+              value={busqueda}
+              onChange={(e) => setBusqueda(e.target.value)}
+              className="buscador-input"
+            />
+          </div>
           
           <select
             value={filtroEstado}
@@ -162,7 +193,7 @@ const UsuariosPorEmpresa = ({ usuarios }) => {
 
       {empresasFiltradas.length === 0 ? (
         <div className="sin-resultados">
-          <div className="sin-resultados-icon">👥</div>
+          <FontAwesomeIcon icon={faUsers} className="sin-resultados-icon" size="2x" />
           <p>No se encontraron usuarios con los filtros aplicados</p>
         </div>
       ) : (
@@ -172,7 +203,10 @@ const UsuariosPorEmpresa = ({ usuarios }) => {
           return (
             <div key={empresa.id_empresa || empresa.nombre_empresa} className="empresa-grupo">
               <div className="empresa-header">
-                <h3 className="empresa-titulo">{empresa.nombre_empresa}</h3>
+                <h3 className="empresa-titulo">
+                  <FontAwesomeIcon icon={faBuilding} className="icon-empresa" />
+                  {empresa.nombre_empresa}
+                </h3>
                 <span className="empresa-badge">
                   {usuariosActivos}/{empresa.usuarios.length} activos
                 </span>
@@ -182,9 +216,9 @@ const UsuariosPorEmpresa = ({ usuarios }) => {
                 <table className="usuarios-tabla">
                   <thead>
                     <tr>
-                      <th>Nombre</th>
-                      <th>Email</th>
-                      <th>Rol</th>
+                      <th><FontAwesomeIcon icon={faUser} size="sm" /> Nombre</th>
+                      <th><FontAwesomeIcon icon={faEnvelope} size="sm" /> Email</th>
+                      <th><FontAwesomeIcon icon={faIdBadge} size="sm" /> Rol</th>
                       <th>Estado</th>
                       <th>Acciones</th>
                     </tr>
@@ -223,7 +257,8 @@ const UsuariosPorEmpresa = ({ usuarios }) => {
                         
                         <td>
                           <span className={`badge-rol ${usuario.nombre_rol?.toLowerCase().replace(/\s/g, '_')}`}>
-                            {getRolIcon(usuario.nombre_rol)} {usuario.nombre_rol || '—'}
+                            <FontAwesomeIcon icon={getRolIcon(usuario.nombre_rol)} className="icon-rol" />
+                            {' '}{usuario.nombre_rol || '—'}
                           </span>
                         </td>
                         
@@ -234,7 +269,11 @@ const UsuariosPorEmpresa = ({ usuarios }) => {
                             onClick={() => alternarActivo(usuario)}
                             title={usuario.activo ? 'Clic para desactivar' : 'Clic para activar'}
                           >
-                            {usuario.activo ? '✓ ACTIVO' : '✗ DESACTIVADO'}
+                            <FontAwesomeIcon 
+                              icon={usuario.activo ? faCheckCircle : faTimesCircle} 
+                              className="pill-icon"
+                            />
+                            {' '}{usuario.activo ? 'ACTIVO' : 'DESACTIVADO'}
                           </button>
                         </td>
                         
@@ -247,7 +286,8 @@ const UsuariosPorEmpresa = ({ usuarios }) => {
                                 onClick={() => guardarEdicion(usuario.id_usuario)}
                                 disabled={guardando}
                               >
-                                💾 Guardar
+                                <FontAwesomeIcon icon={guardando ? faSpinner : faSave} spin={guardando} />
+                                {' '}Guardar
                               </button>
                               <button
                                 type="button"
@@ -255,7 +295,7 @@ const UsuariosPorEmpresa = ({ usuarios }) => {
                                 onClick={cancelarEdicion}
                                 disabled={guardando}
                               >
-                                ❌ Cancelar
+                                <FontAwesomeIcon icon={faTimes} /> Cancelar
                               </button>
                             </div>
                           ) : (
@@ -266,7 +306,16 @@ const UsuariosPorEmpresa = ({ usuarios }) => {
                                 onClick={() => iniciarEdicion(usuario)}
                                 title="Editar usuario"
                               >
-                                ✏️ Editar
+                                <FontAwesomeIcon icon={faEdit} /> Editar
+                              </button>
+                              <button
+                                type="button"
+                                className="btn-activar"
+                                onClick={() => alternarActivo(usuario)}
+                                title={usuario.activo ? 'Desactivar' : 'Activar'}
+                              >
+                                <FontAwesomeIcon icon={faPowerOff} />
+                                {' '}{usuario.activo ? 'Desactivar' : 'Activar'}
                               </button>
                             </div>
                           )}
@@ -284,15 +333,21 @@ const UsuariosPorEmpresa = ({ usuarios }) => {
       {/* Resumen estadístico */}
       <div className="usuarios-resumen">
         <div className="resumen-item">
-          <span className="resumen-label">Total Usuarios:</span>
+          <span className="resumen-label">
+            <FontAwesomeIcon icon={faUsers} /> Total Usuarios:
+          </span>
           <span className="resumen-valor">{totalUsuarios}</span>
         </div>
         <div className="resumen-item">
-          <span className="resumen-label">✅ Activos:</span>
+          <span className="resumen-label">
+            <FontAwesomeIcon icon={faCheckCircle} className="icon-activo" /> Activos:
+          </span>
           <span className="resumen-valor activo">{activos}</span>
         </div>
         <div className="resumen-item">
-          <span className="resumen-label">❌ Desactivados:</span>
+          <span className="resumen-label">
+            <FontAwesomeIcon icon={faTimesCircle} className="icon-inactivo" /> Desactivados:
+          </span>
           <span className="resumen-valor inactivo">{desactivados}</span>
         </div>
       </div>

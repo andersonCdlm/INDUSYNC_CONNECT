@@ -71,23 +71,38 @@ const Alertas = () => {
 
   const cargarAlertas = async () => {
     const token = localStorage.getItem('token');
-    const user = JSON.parse(localStorage.getItem('user') || '{}');
     
     try {
-      const response = await axios.get(`${API_MANAGE}/api/alertas`, {
+      setLoading(true);
+      console.log('🔔 Cargando alertas desde backend...');
+      
+      const response = await axios.get(`${API_MANAGE}/api/alerts`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       
+      console.log('✅ Respuesta del backend:', response.data);
+      
       let data = response.data.data || response.data;
+      if (!Array.isArray(data)) data = [];
       
-      // Filtrar por empresa si es ADMIN_EMPRESA
-      if (user.role === 'ADMIN_EMPRESA' && user.id_empresa) {
-        data = data.filter(a => a.id_empresa === user.id_empresa);
-      }
+      // Normalizar exactamente como lo devuelve el backend
+      const alertasNormalizadas = data.map(a => ({
+        id: a.id,
+        tipo: a.tipo || 'General',
+        descripcion: a.descripcion || 'Sin descripción',
+        dispositivo: a.dispositivo || `ID: ${a.id_dispositivo || '?'}`,
+        severidad: (a.severidad || 'BAJA').toUpperCase(),
+        resuelta: a.resuelto === true || a.resuelto === 'true' || a.resuelto === 1, // Backend usa 'resuelto'
+        fecha: a.fecha,
+        id_empresa: a.id_empresa
+      }));
       
-      setAlertas(Array.isArray(data) ? data : []);
+      setAlertas(alertasNormalizadas);
     } catch (error) {
-      console.error('Error cargando alertas:', error);
+      console.error('❌ Error cargando alertas:', error);
+      if (error.response?.status === 401) {
+        console.error('⚠️ Token inválido o expirado. Por favor, inicia sesión nuevamente.');
+      }
       setAlertas([]);
     } finally {
       setLoading(false);
@@ -102,7 +117,8 @@ const Alertas = () => {
         (a.tipo || '').toLowerCase().includes(busqueda.toLowerCase()) ||
         (a.dispositivo || '').toLowerCase().includes(busqueda.toLowerCase());
       
-      const coincideSeveridad = filtroSeveridad === 'TODAS' || a.severidad === filtroSeveridad;
+      const coincideSeveridad = filtroSeveridad === 'TODAS' || a.severidad === filtroSeveridad.toUpperCase();
+      
       const coincideEstado = filtroEstado === 'TODOS' || 
         (filtroEstado === 'ACTIVAS' && !a.resuelta) ||
         (filtroEstado === 'RESUELTAS' && a.resuelta);
@@ -114,6 +130,9 @@ const Alertas = () => {
     filtradas.sort((a, b) => {
       const aValue = a[sortConfig.key];
       const bValue = b[sortConfig.key];
+      
+      if (!aValue) return 1;
+      if (!bValue) return -1;
       
       if (aValue < bValue) return sortConfig.direction === 'asc' ? -1 : 1;
       if (aValue > bValue) return sortConfig.direction === 'asc' ? 1 : -1;
@@ -131,7 +150,6 @@ const Alertas = () => {
 
   const totalPages = Math.ceil(alertasFiltradas.length / itemsPerPage);
 
-  // Resetear a la página 1 cuando cambian los filtros
   useEffect(() => { 
     setCurrentPage(1); 
   }, [busqueda, filtroSeveridad, filtroEstado, itemsPerPage]);
@@ -144,7 +162,7 @@ const Alertas = () => {
   };
 
   const getSeveridadIcon = (severidad) => {
-    switch (severidad?.toUpperCase()) {
+    switch (severidad) {
       case 'CRITICA': return faExclamationCircle;
       case 'ALTA': return faExclamationTriangle;
       case 'MEDIA': return faExclamationTriangle;
@@ -153,25 +171,26 @@ const Alertas = () => {
   };
 
   const getSeveridadClass = (severidad) => {
-    return 'severidad-' + (severidad || 'baja').toLowerCase();
+    return 'severidad-' + severidad.toLowerCase();
   };
 
   const formatFecha = (fecha) => {
     if (!fecha) return '—';
-    return new Date(fecha).toLocaleString('es-CO', {
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit'
-    });
+    try {
+      return new Date(fecha).toLocaleString('es-CO', {
+        year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit'
+      });
+    } catch (e) {
+      return String(fecha);
+    }
   };
 
   if (loading) return <div className="cargando"><div className="spinner"></div><p>Cargando alertas...</p></div>;
 
   return (
     <div className="alertas-page">
-      {/* ===== HEADER UNIFICADO ESTILO DISPOSITIVOS ===== */}
+      {/* HEADER */}
       <div className="disp-header-card">
         <div className="disp-header-content">
           <div className="disp-header-icon">
@@ -194,7 +213,7 @@ const Alertas = () => {
         </div>
       </div>
 
-      {/* ===== FILTROS Y BÚSQUEDA ===== */}
+      {/* FILTROS Y BÚSQUEDA */}
       <div className="alertas-filtros">
         <div className="alertas-buscador">
           <FontAwesomeIcon icon={faSearch} className="buscador-icono" />
@@ -229,7 +248,7 @@ const Alertas = () => {
         </div>
       </div>
 
-      {/* ===== TABLA DE ALERTAS ===== */}
+      {/* TABLA DE ALERTAS */}
       <div className="alertas-table-card">
         <div className="alertas-table-responsive">
           <table className="alertas-modern-table">
@@ -249,22 +268,22 @@ const Alertas = () => {
             </thead>
             <tbody>
               {alertasPaginadas.map((alerta) => (
-                <tr key={alerta.id_alerta || alerta.id} className={!alerta.resuelta ? 'alerta-activa' : 'alerta-resuelta'}>
+                <tr key={alerta.id} className={!alerta.resuelta ? 'alerta-activa' : 'alerta-resuelta'}>
                   <td>
                     <span className={`severidad-badge ${getSeveridadClass(alerta.severidad)}`}>
                       <FontAwesomeIcon icon={getSeveridadIcon(alerta.severidad)} />
-                      {alerta.severidad || 'BAJA'}
+                      {alerta.severidad}
                     </span>
                   </td>
-                  <td>{alerta.tipo || 'General'}</td>
-                  <td>{alerta.dispositivo || alerta.nombre_dispositivo || '—'}</td>
-                  <td className="descripcion-cell" title={alerta.descripcion || 'Sin descripción'}>
-                    {alerta.descripcion || 'Sin descripción'}
+                  <td>{alerta.tipo}</td>
+                  <td>{alerta.dispositivo}</td>
+                  <td className="descripcion-cell" title={alerta.descripcion}>
+                    {alerta.descripcion}
                   </td>
                   <td>
                     <div className="fecha-cell">
                       <FontAwesomeIcon icon={faCalendar} />
-                      {formatFecha(alerta.fecha || alerta.timestamp_alerta)}
+                      {formatFecha(alerta.fecha)}
                     </div>
                   </td>
                   <td>
@@ -281,7 +300,9 @@ const Alertas = () => {
                   <td colSpan="6" className="empty-state">
                     <FontAwesomeIcon icon={faCheckCircle} size="3x" />
                     <p>No hay alertas que mostrar</p>
-                    <small>{alertas.length === 0 ? 'No hay alertas registradas' : 'No hay alertas con los filtros aplicados'}</small>
+                    <small>
+                      {alertas.length === 0 ? 'No hay alertas registradas' : 'No hay alertas con los filtros aplicados'}
+                    </small>
                   </td>
                 </tr>
               )}
@@ -289,7 +310,6 @@ const Alertas = () => {
           </table>
         </div>
 
-        {/* Paginación (solo se muestra si hay resultados) */}
         {alertasFiltradas.length > 0 && (
           <Pagination
             currentPage={currentPage}

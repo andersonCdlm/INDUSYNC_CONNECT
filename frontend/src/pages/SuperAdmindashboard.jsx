@@ -4,9 +4,7 @@
 import React, { useState, useEffect } from 'react';
 import './SuperadminDashboard.css';
 
-// ✅ CORRECCIÓN 1: El nombre debe coincidir exactamente con el nombre del archivo (AdminNavBar.jsx)
-import AdminNavBar from '../components/AdminNavBar'; 
-
+import AdminNavBar from '../components/Adminnavbar'; 
 import ResumenKPIs from '../components/admin/ResumenKPIs';
 import SuscripcionesTable from '../components/admin/SuscripcionesTable';
 import FacturacionTable from '../components/admin/FacturacionTable';
@@ -76,6 +74,7 @@ const SuperAdminDashboard = () => {
       const d = await fetchOverview();
       console.log('✅ Datos recibidos del backend:', d);
       setData(d);
+      setError(null); // Limpiar errores previos si la recarga funciona
     } catch (err) {
       console.error('❌ Error cargando panel:', err);
       setError(
@@ -107,10 +106,10 @@ const SuperAdminDashboard = () => {
     setCarouselIndex(0);
   }, [tab]);
 
-  if (error) return <div className="cargando">{error}</div>;
+  if (error) return <div className="cargando error">{error}</div>;
   if (!data) return <div className="cargando">Cargando panel…</div>;
 
-  // Extraer datos con valores por defecto
+  // ✅ Extraer datos con valores por defecto (y || {} por seguridad extrema)
   const {
     empresas = [],
     mrr = {},
@@ -119,14 +118,13 @@ const SuperAdminDashboard = () => {
     maquinasMudas = [],
     alertasCriticas = [],
     usuarios = []
-  } = data;
+  } = data || {};
 
   const imagenesActuales = CARRUSEL_IMAGENES[tab] || [];
 
   return (
     <div className="super-admin-container">
       
-      {/* ✅ CORRECCIÓN 2: Usar el nombre correcto del componente (AdminNavBar) */}
       <AdminNavBar
         activeTab={tab}
         onTabChange={setTab}
@@ -137,10 +135,8 @@ const SuperAdminDashboard = () => {
         }}
       />
 
-      {/* ✅ 2. CONTENIDO PRINCIPAL DE LA PESTAÑA */}
       <div className="admin-main-content">
         
-        {/* Título de la sección y botón de actualizar */}
         <div className="sa-page-title">
           <div>
             <h2>Panel del Administrador</h2>
@@ -155,7 +151,6 @@ const SuperAdminDashboard = () => {
           </button>
         </div>
 
-        {/* Renderizado condicional de componentes por pestaña */}
         <div className="tab-content">
           {tab === 'resumen' && <ResumenKPIs mrr={mrr} flota={flota} empresas={empresas} />}
           {tab === 'suscripciones' && (
@@ -165,17 +160,16 @@ const SuperAdminDashboard = () => {
             <FacturacionTable facturacionRiesgo={facturacionRiesgo} onRefresh={cargarOverview} />
           )}
           {tab === 'flota' && (
-            <FlotaTable dispositivos={flota} maquinasMudas={maquinasMudas} onCambio={cargarOverview} />
+            <FlotaTable maquinasMudas={maquinasMudas} onRefresh={cargarOverview} />
           )}
           {tab === 'alertas' && (
             <AlertasTable alertasCriticas={alertasCriticas} onRefresh={cargarOverview} />
           )}
           {tab === 'usuarios' && (
-            <UsuariosPorEmpresa usuarios={usuarios} onCambio={cargarOverview} />
+            <UsuariosPorEmpresa usuarios={usuarios} />
           )}
         </div>
 
-        {/* ✅ 3. CARRUSEL (opcional - solo si hay imágenes) */}
         {imagenesActuales.length > 0 && (
           <div className="carrusel-container">
             <div className="carrusel-slides">
