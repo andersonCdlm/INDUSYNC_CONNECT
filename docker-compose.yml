@@ -11,7 +11,7 @@ volumes:
   grafana_data:
 
 services:
-  # 1. Base de Datos PostgreSQL (Persistencia de Series de Tiempo)
+  # Base de Datos PostgreSQL (Persistencia de Series de Tiempo)
   postgres:
     image: postgres:15
     container_name: indusync_db
@@ -34,7 +34,7 @@ services:
       retries: 5
       start_period: 60s
 
-  # 2. Broker MQTT Mosquitto (Telemetría ESP32 -> Backend)
+  # Broker MQTT Mosquitto (Telemetría ESP32 -> Backend)
   mosquitto:
     image: eclipse-mosquitto:2
     container_name: indusync_mqtt
@@ -55,7 +55,7 @@ services:
       retries: 5
       start_period: 10s
 
-  # 3. Backend Analytics (Python / FastAPI / Scikit-learn)
+  # Backend Analytics (Python / FastAPI / Scikit-learn)
   backend_analytics:
     build: ./backend_analytics
     container_name: indusync_analytics
@@ -78,7 +78,7 @@ services:
       - indusync_network
     restart: unless-stopped
 
-  # 4. Backend Manage (Node.js / Express / WebSockets)
+  # Backend Manage (Node.js / Express / WebSockets)
   backend_manage:
     build: ./backend_manage
     container_name: indusync_manage
@@ -106,7 +106,7 @@ services:
       - indusync_network
     restart: unless-stopped
 
-  # 5. Frontend (React + Vite - Dashboard de Control de Flota)
+  # Frontend (React + Vite - Dashboard de Control de Flota)
   frontend:
     build: ./frontend
     container_name: indusync_frontend
@@ -129,7 +129,7 @@ services:
       - indusync_network
     restart: unless-stopped
 
-  # 6. Grafana (Visualización de KPIs MTBF / MTTR)
+  # Grafana (Visualización de KPIs MTBF / MTTR)
   grafana:
     image: grafana/grafana:latest
     container_name: indusync_grafana
