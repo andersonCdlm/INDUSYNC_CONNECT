@@ -1,4 +1,4 @@
-# INDUSYNC CONNECT 🏗️📡
+# INDUSYNC CONNECT 📡
 
 Plataforma SaaS de IoT y analítica predictiva para el monitoreo en tiempo real
 de maquinaria industrial (bombas de concreto), dirigida a Micro, Pequeñas y
@@ -7,7 +7,7 @@ Medianas empresas del sector construcción.
 **SOLUCIONES INDUSYNC S.A.S.** — Bogotá, Colombia
 _SENA — Análisis y Desarrollo de Software — Ficha 2977389_
 
-## 🏗️ Arquitectura (dirigida por eventos)
+##  Arquitectura (dirigida por eventos)
 
 ```
 ESP32 (sensores 10 Hz) → MQTT (Mosquitto) → backend_manage (suscriptor Node.js)
@@ -59,7 +59,7 @@ docker compose ps
 | API backend_manage    | http://localhost:3000 |
 | API backend_analytics | http://localhost:8000 |
 | PostgreSQL            | http://localhost:5432 |
-| Broker MQTT           | htcp://localhost:1883  |
+| Broker MQTT           | htcp://localhost:1883 |
 | Grafana               | http://localhost:3001 |
 
 ## 📟 Firmware ESP32
@@ -67,13 +67,6 @@ docker compose ps
 Código en `iot_firmware/esp32_mqtt`. Publica telemetría JSON
 (presión, temperatura, vibración) a 10 Hz vía MQTT, con almacenamiento
 local (SD/flash) y sincronización automática ante pérdida de conexión.
-
-## 🧪 Pruebas
-
-```bash
-cd backend_manage && npm test
-cd backend_analytics && python -m pytest
-```
 
 ## 📄 Contacto
 
