@@ -5,7 +5,7 @@ const attachTenantClient = require('../middleware/tenantContext');
 const requireRole = require('../middleware/requireRole');
 const adminController = require('../controllers/adminController');
 
-// ✅ CORREGIDO: ADMIN_INDUSYNC y ADMIN_EMPRESA pueden acceder
+// CORREGIDO: ADMIN_INDUSYNC y ADMIN_EMPRESA pueden acceder
 router.use(verifyToken, attachTenantClient, requireRole(['ADMIN_INDUSYNC', 'ADMIN_EMPRESA']));
 
 // ============================================================================

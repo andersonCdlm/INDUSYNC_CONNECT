@@ -30,13 +30,24 @@ exports.getOverview = async (req, res) => {
       ORDER BY vw.ultima_conexion ASC
     `);
 
+    // Consulta directa a las tablas para evitar conflictos con la vista existente
     const alertasRes = await req.db.query(`
-      SELECT vw.*, e.nombre_empresa, e.nit
-      FROM indusync.vw_alertas_pendientes vw
-      LEFT JOIN indusync.dispositivos d ON d.id_dispositivo = vw.id_dispositivo
-      LEFT JOIN indusync.empresas e ON e.id_empresa = d.id_empresa
-      WHERE vw.severidad IN ('CRITICA','ALTA')
-      ORDER BY vw.timestamp_alerta DESC
+      SELECT 
+        a.id_alerta,
+        a.tipo_alerta,
+        a.descripcion,
+        a.severidad,
+        a.resuelto,
+        a.timestamp_alerta,
+        COALESCE(d.nombre_maquina, 'Dispositivo #' || a.id_dispositivo) AS dispositivo,
+        e.nombre_empresa,
+        d.id_empresa
+      FROM indusync.alertas a
+      LEFT JOIN indusync.dispositivos d ON a.id_dispositivo = d.id_dispositivo
+      LEFT JOIN indusync.empresas e ON d.id_empresa = e.id_empresa
+      WHERE a.resuelto = false
+        AND a.severidad IN ('CRITICA', 'ALTA')
+      ORDER BY a.timestamp_alerta DESC
       LIMIT 10
     `);
 

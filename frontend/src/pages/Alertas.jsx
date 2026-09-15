@@ -1,17 +1,116 @@
 /* ============================================================
   Alertas.jsx — Gestión de Alertas para ADMIN_EMPRESA 
-  INDUSYNC CONNECT - Versión con Paginación y Tiempo Real
+  INDUSYNC CONNECT -
   ============================================================ */
 
 import React, { useState, useEffect, useMemo } from 'react';
+import axios from 'axios';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { 
   faBell, faSearch, faExclamationTriangle, faExclamationCircle, 
   faInfoCircle, faCheckCircle, faFilter, faTimes, faCalendar,
   faSort, faSortUp, faSortDown, faThermometerHalf, faWaveSquare, faGaugeHigh,
-  faChevronLeft, faChevronRight, faAngleDoubleLeft, faAngleDoubleRight, faSync
+  faChevronLeft, faChevronRight, faAngleDoubleLeft, faAngleDoubleRight, faSync, faMicrochip
 } from '@fortawesome/free-solid-svg-icons';
 import './Alertas.css';
+
+const API_MANAGE = 'http://localhost:3000';
+
+// --- Función para tiempo relativo ---
+const timeAgo = (fechaISO) => {
+  if (!fechaISO) return '—';
+  const s = Math.floor((Date.now() - new Date(fechaISO).getTime()) / 1000);
+  if (s < 0) return 'hace instantes';
+  if (s < 60) return `hace ${s} s`;
+  if (s < 3600) return `hace ${Math.floor(s / 60)} min`;
+  if (s < 86400) return `hace ${Math.floor(s / 3600)} h`;
+  return `hace ${Math.floor(s / 86400)} d`;
+};
+
+// --- Función helper para obtener campo con múltiples posibles nombres ---
+const getField = (obj, possibleNames, defaultValue = null) => {
+  for (const name of possibleNames) {
+    if (obj[name] !== undefined && obj[name] !== null) {
+      return obj[name];
+    }
+  }
+  return defaultValue;
+};
+
+// --- Componente de Paginación CORREGIDO ---
+const Pagination = ({ currentPage, totalPages, onPageChange, itemsPerPage, onItemsPerPageChange, totalItems }) => {
+  const getPages = () => {
+    const pages = [];
+    const maxVisible = 5;
+    let start = Math.max(1, currentPage - Math.floor(maxVisible / 2));
+    let end = Math.min(totalPages, start + maxVisible - 1);
+    if (end - start < maxVisible - 1) start = Math.max(1, end - maxVisible + 1);
+    for (let i = start; i <= end; i++) pages.push(i);
+    return pages;
+  };
+
+  return (
+    <div className="pagination-container">
+      <div className="pagination-info">
+        Mostrando {Math.min((currentPage - 1) * itemsPerPage + 1, totalItems)} - {Math.min(currentPage * itemsPerPage, totalItems)} de {totalItems} alertas
+      </div>
+      <div className="pagination-controls">
+        <div className="items-per-page">
+          <label>Registros:</label>
+          <select value={itemsPerPage} onChange={(e) => onItemsPerPageChange(Number(e.target.value))}>
+            <option value={5}>5</option>
+            <option value={10}>10</option>
+            <option value={20}>20</option>
+            <option value={50}>50</option>
+          </select>
+        </div>
+        <div className="pagination-buttons">
+          <button 
+            className="pagination-btn" 
+            onClick={() => onPageChange(1)} 
+            disabled={currentPage === 1}
+            title="Primera página"
+          >
+            <FontAwesomeIcon icon={faAngleDoubleLeft} />
+          </button>
+          <button 
+            className="pagination-btn" 
+            onClick={() => onPageChange(currentPage - 1)} 
+            disabled={currentPage === 1}
+            title="Página anterior"
+          >
+            <FontAwesomeIcon icon={faChevronLeft} />
+          </button>
+          {getPages().map(page => (
+            <button 
+              key={page} 
+              className={`pagination-btn ${currentPage === page ? 'active' : ''}`} 
+              onClick={() => onPageChange(page)}
+            >
+              {page}
+            </button>
+          ))}
+          <button 
+            className="pagination-btn" 
+            onClick={() => onPageChange(currentPage + 1)} 
+            disabled={currentPage === totalPages}
+            title="Página siguiente"
+          >
+            <FontAwesomeIcon icon={faChevronRight} />
+          </button>
+          <button 
+            className="pagination-btn" 
+            onClick={() => onPageChange(totalPages)} 
+            disabled={currentPage === totalPages}
+            title="Última página"
+          >
+            <FontAwesomeIcon icon={faAngleDoubleRight} />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
 
 const Alertas = () => {
   const [alertas, setAlertas] = useState([]);
@@ -20,127 +119,80 @@ const Alertas = () => {
   const [filtroSeveridad, setFiltroSeveridad] = useState('TODAS');
   const [filtroEstado, setFiltroEstado] = useState('TODOS');
   const [sortConfig, setSortConfig] = useState({ key: 'fecha', direction: 'desc' });
-  
-  // Estados para paginación
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
   const [lastUpdate, setLastUpdate] = useState(new Date());
+  const [error, setError] = useState(null);
+  const [userInfo, setUserInfo] = useState(null);
 
-  // Datos de ejemplo iniciales
-  useEffect(() => {
-    const mockAlertas = [
-      {
-        id: 1,
-        tipo: 'TEMPERATURA',
-        descripcion: 'SOBRECALENTAMIENTO detectado',
-        dispositivo: 'Bomba Putzmeister M-360',
-        severidad: 'MEDIA',
-        resuelta: false,
-        fecha: '2026-09-14T12:42:00',
-        id_empresa: 1
-      },
-      {
-        id: 2,
-        tipo: 'TEMPERATURA',
-        descripcion: 'SOBRECALENTAMIENTO detectado',
-        dispositivo: 'Bomba Putzmeister M-360',
-        severidad: 'MEDIA',
-        resuelta: true,
-        fecha: '2026-09-13T18:03:00',
-        id_empresa: 1
-      },
-      {
-        id: 3,
-        tipo: 'TEMPERATURA',
-        descripcion: 'SOBRECALENTAMIENTO detectado',
-        dispositivo: 'Bomba Putzmeister M-360',
-        severidad: 'MEDIA',
-        resuelta: true,
-        fecha: '2026-09-13T18:02:00',
-        id_empresa: 1
-      },
-      {
-        id: 4,
-        tipo: 'VIBRACION',
-        descripcion: 'Vibración fuera de rango',
-        dispositivo: 'Bomba Putzmeister M-360',
-        severidad: 'MEDIA',
-        resuelta: true,
-        fecha: '2026-09-13T18:00:00',
-        id_empresa: 1
-      },
-      {
-        id: 5,
-        tipo: 'VIBRACION',
-        descripcion: 'Vibración fuera de rango',
-        dispositivo: 'Bomba Putzmeister M-360',
-        severidad: 'MEDIA',
-        resuelta: true,
-        fecha: '2026-09-13T17:59:00',
-        id_empresa: 1
-      },
-      {
-        id: 6,
-        tipo: 'PRESION',
-        descripcion: 'Umbral de PRESIÓN superado',
-        dispositivo: 'Bomba Putzmeister M-360',
-        severidad: 'MEDIA',
-        resuelta: true,
-        fecha: '2026-09-13T17:59:00',
-        id_empresa: 1
-      },
-      // Agregar más alertas de ejemplo para probar paginación
-      ...Array.from({ length: 25 }, (_, i) => ({
-        id: i + 7,
-        tipo: ['TEMPERATURA', 'VIBRACION', 'PRESION', 'CORRIENTE'][Math.floor(Math.random() * 4)],
-        descripcion: ['SOBRECALENTAMIENTO detectado', 'Vibración fuera de rango', 'Umbral superado', 'Corriente anormal'][Math.floor(Math.random() * 4)],
-        dispositivo: `Bomba Putzmeister M-${360 + Math.floor(i / 5)}`,
-        severidad: ['MEDIA', 'ALTA', 'CRITICA', 'BAJA'][Math.floor(Math.random() * 4)],
-        resuelta: Math.random() > 0.3,
-        fecha: new Date(Date.now() - Math.floor(Math.random() * 7 * 24 * 60 * 60 * 1000)).toISOString(),
-        id_empresa: 1
-      }))
-    ];
+  // Cargar alertas desde el backend
+  const cargarAlertas = async () => {
+    const token = localStorage.getItem('token');
+    const userStr = localStorage.getItem('user');
 
-    setTimeout(() => {
-      setAlertas(mockAlertas);
-      setLoading(false);
+    let user = null;
+    try {
+      user = userStr ? JSON.parse(userStr) : null;
+    } catch (e) {
+      console.error('Error al parsear usuario del localStorage:', e);
+    }
+    setUserInfo(user);
+
+    try {
+      setLoading(true);
+      const response = await axios.get(`${API_MANAGE}/api/alerts`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+
+      console.log('📡 Response del backend:', response.data);
+
+      let data = response.data.data || response.data;
+      if (!Array.isArray(data)) data = [];
+
+      // Normalizar datos con fallbacks para diferentes nombres de campos
+      const alertasNormalizadas = data.map(a => ({
+        id: getField(a, ['id_alerta', 'id', 'alert_id', 'alertId'], 'N/A'),
+        id_dispositivo: getField(a, ['id_dispositivo', 'device_id', 'deviceId'], 'N/A'),
+        tipo: getField(a, ['tipo_alerta', 'tipo', 'type', 'tipoAlerta'], 'GENERAL'),
+        descripcion: getField(a, ['descripcion', 'description', 'desc'], 'Sin descripción'),
+        dispositivo: getField(a, ['dispositivo', 'nombre_maquina', 'device', 'machine_name', 'nombreDispositivo'], 'Sin dispositivo'),
+        severidad: getField(a, ['severidad', 'severity', 'nivel'], 'BAJA'),
+        resuelta: getField(a, ['resuelta', 'resuelto', 'resolved', 'status'], false),
+        fecha: getField(a, ['timestamp_alerta', 'fecha', 'fecha_alerta', 'createdAt', 'created_at'], new Date().toISOString()),
+        valor: getField(a, ['valor', 'value', 'medicion'], null),
+        umbral: getField(a, ['umbral', 'threshold', 'limite'], null),
+        unidad: getField(a, ['unidad', 'unit', 'unidad_medida'], ''),
+        id_empresa: getField(a, ['id_empresa', 'empresa_id', 'companyId'], null),
+        // Guardar el objeto original por si necesitamos otros campos
+        original: a
+      }));
+
+      console.log('📦 Alertas normalizadas:', alertasNormalizadas);
+      
+      setAlertas(alertasNormalizadas);
       setLastUpdate(new Date());
-    }, 500);
+      setError(null);
+    } catch (err) {
+      console.error('❌ Error cargando alertas:', err);
+      setError('No se pudieron cargar las alertas.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    cargarAlertas();
   }, []);
 
-  // 🔔 SIMULACIÓN DE TIEMPO REAL - Actualizar cada 30 segundos
+  // Actualización automática cada 30 segundos
   useEffect(() => {
     const interval = setInterval(() => {
-      // Simular nueva alerta aleatoria
-      if (Math.random() > 0.7) {
-        const nuevaAlerta = {
-          id: Date.now(),
-          tipo: ['TEMPERATURA', 'VIBRACION', 'PRESION'][Math.floor(Math.random() * 3)],
-          descripcion: 'Nueva alerta detectada automáticamente',
-          dispositivo: `Bomba Putzmeister M-${360 + Math.floor(Math.random() * 5)}`,
-          severidad: ['MEDIA', 'ALTA', 'CRITICA'][Math.floor(Math.random() * 3)],
-          resuelta: false,
-          fecha: new Date().toISOString(),
-          id_empresa: 1
-        };
-        
-        setAlertas(prev => [nuevaAlerta, ...prev]);
-        setLastUpdate(new Date());
-      }
-    }, 30000); // Actualizar cada 30 segundos
+      console.log('🔄 Actualizando alertas automáticamente...');
+      cargarAlertas();
+    }, 30000);
 
     return () => clearInterval(interval);
   }, []);
-
-  // Función para recargar manualmente
-  const handleRefresh = () => {
-    setLoading(true);
-    setTimeout(() => {
-      setLastUpdate(new Date());
-      setLoading(false);
-    }, 1000);
-  };
 
   // Filtrar alertas
   const alertasFiltradas = useMemo(() => {
@@ -152,12 +204,12 @@ const Alertas = () => {
       
       const coincideSeveridad = 
         filtroSeveridad === 'TODAS' || 
-        alerta.severidad === filtroSeveridad;
+        alerta.severidad.toUpperCase() === filtroSeveridad;
       
+      const estado = alerta.resuelta ? 'RESUELTA' : 'ACTIVA';
       const coincideEstado = 
         filtroEstado === 'TODOS' || 
-        (filtroEstado === 'ACTIVAS' && !alerta.resuelta) ||
-        (filtroEstado === 'RESUELTAS' && alerta.resuelta);
+        estado === filtroEstado;
       
       return coincideBusqueda && coincideSeveridad && coincideEstado;
     });
@@ -175,60 +227,22 @@ const Alertas = () => {
     return filtradas;
   }, [alertas, busqueda, filtroSeveridad, filtroEstado, sortConfig]);
 
-  // 🔢 PAGINACIÓN
+  // Paginación
+  const alertasPaginadas = useMemo(() => {
+    const startIndex = (currentPage - 1) * itemsPerPage;
+    return alertasFiltradas.slice(startIndex, startIndex + itemsPerPage);
+  }, [alertasFiltradas, currentPage, itemsPerPage]);
+
   const totalPages = Math.ceil(alertasFiltradas.length / itemsPerPage);
-  const startIndex = (currentPage - 1) * itemsPerPage;
-  const endIndex = startIndex + itemsPerPage;
-  const alertasPaginadas = alertasFiltradas.slice(startIndex, endIndex);
 
   // Resetear a página 1 cuando cambian los filtros
   useEffect(() => {
     setCurrentPage(1);
   }, [busqueda, filtroSeveridad, filtroEstado, itemsPerPage]);
 
-  // Funciones de navegación de paginación
-  const goToPage = (page) => {
-    setCurrentPage(Math.max(1, Math.min(page, totalPages)));
-  };
-
-  const goToPrevious = () => {
-    goToPage(currentPage - 1);
-  };
-
-  const goToNext = () => {
-    goToPage(currentPage + 1);
-  };
-
-  const goToFirst = () => {
-    goToPage(1);
-  };
-
-  const goToLast = () => {
-    goToPage(totalPages);
-  };
-
-  // Generar números de página
-  const getPaginationNumbers = () => {
-    const pages = [];
-    const maxVisible = 5;
-    
-    let start = Math.max(1, currentPage - Math.floor(maxVisible / 2));
-    let end = Math.min(totalPages, start + maxVisible - 1);
-    
-    if (end - start < maxVisible - 1) {
-      start = Math.max(1, end - maxVisible + 1);
-    }
-    
-    for (let i = start; i <= end; i++) {
-      pages.push(i);
-    }
-    
-    return pages;
-  };
-
   // Calcular estadísticas
   const totalActivas = alertas.filter(a => !a.resuelta).length;
-  const totalCriticas = alertas.filter(a => a.severidad === 'CRITICA' && !a.resuelta).length;
+  const totalCriticas = alertas.filter(a => a.severidad.toUpperCase() === 'CRITICA' && !a.resuelta).length;
 
   const handleSort = (key) => {
     setSortConfig(prev => ({
@@ -238,25 +252,27 @@ const Alertas = () => {
   };
 
   const getSeveridadIcon = (severidad) => {
-    switch(severidad) {
-      case 'CRITICA': return faExclamationCircle;
-      case 'ALTA': return faExclamationTriangle;
-      case 'MEDIA': return faExclamationTriangle;
-      default: return faInfoCircle;
-    }
+    const sev = String(severidad).toUpperCase();
+    if (sev === 'CRITICA') return faExclamationCircle;
+    if (sev === 'ALTA') return faExclamationTriangle;
+    if (sev === 'MEDIA') return faExclamationTriangle;
+    return faInfoCircle;
   };
 
   const getSeveridadClass = (severidad) => {
-    return `severidad-${severidad.toLowerCase()}`;
+    const sev = String(severidad).toLowerCase();
+    if (sev === 'critica') return 'critica';
+    if (sev === 'alta') return 'alta';
+    if (sev === 'media') return 'media';
+    return 'baja';
   };
 
   const getTipoIcon = (tipo) => {
-    switch(tipo) {
-      case 'TEMPERATURA': return faThermometerHalf;
-      case 'VIBRACION': return faWaveSquare;
-      case 'PRESION': return faGaugeHigh;
-      default: return faInfoCircle;
-    }
+    const t = String(tipo).toUpperCase();
+    if (t === 'TEMPERATURA') return faThermometerHalf;
+    if (t === 'VIBRACION') return faWaveSquare;
+    if (t === 'PRESION') return faGaugeHigh;
+    return faInfoCircle;
   };
 
   const formatFecha = (fecha) => {
@@ -269,11 +285,20 @@ const Alertas = () => {
     });
   };
 
-  if (loading) {
+  if (loading && alertas.length === 0) {
     return (
-      <div className="cargando">
-        <div className="spinner"></div>
+      <div className="alertas-loading">
+        <div className="alertas-spinner"></div>
         <p>Cargando alertas...</p>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="alertas-error">
+        <p>️ {error}</p>
+        <button onClick={cargarAlertas}>🔄 Reintentar</button>
       </div>
     );
   }
@@ -305,7 +330,7 @@ const Alertas = () => {
               <FontAwesomeIcon icon={faExclamationCircle} />
               <span>{totalCriticas} Críticas</span>
             </div>
-            <button className="btn-refresh" onClick={handleRefresh} title="Actualizar ahora">
+            <button className="btn-refresh" onClick={cargarAlertas} title="Actualizar ahora" disabled={loading}>
               <FontAwesomeIcon icon={faSync} />
             </button>
           </div>
@@ -347,8 +372,8 @@ const Alertas = () => {
             onChange={(e) => setFiltroEstado(e.target.value)}
           >
             <option value="TODOS">Todos los estados</option>
-            <option value="ACTIVAS">Activas</option>
-            <option value="RESUELTAS">Resueltas</option>
+            <option value="ACTIVA">Activas</option>
+            <option value="RESUELTA">Resueltas</option>
           </select>
         </div>
       </div>
@@ -386,7 +411,14 @@ const Alertas = () => {
                       <span>{alerta.tipo}</span>
                     </div>
                   </td>
-                  <td>{alerta.dispositivo}</td>
+                  <td>
+                    <div className="disp-equipo-cell">
+                      <span className="disp-equipo-codigo">
+                        <FontAwesomeIcon icon={faMicrochip} /> {alerta.dispositivo}
+                      </span>
+                      <span className="disp-equipo-id">ID: {alerta.id_dispositivo}</span>
+                    </div>
+                  </td>
                   <td className="descripcion-cell" title={alerta.descripcion}>
                     {alerta.descripcion}
                   </td>
@@ -405,11 +437,15 @@ const Alertas = () => {
                 </tr>
               ))}
               
-              {alertasFiltradas.length === 0 && (
+              {alertasFiltradas.length === 0 && !loading && (
                 <tr>
                   <td colSpan="6" className="empty-state">
                     <FontAwesomeIcon icon={faSearch} size="2x" />
-                    <p>No hay alertas que coincidan con los filtros</p>
+                    <p>
+                      {alertas.length === 0 
+                        ? 'No hay alertas registradas.' 
+                        : 'No se encontraron alertas con los filtros aplicados.'}
+                    </p>
                   </td>
                 </tr>
               )}
@@ -417,74 +453,16 @@ const Alertas = () => {
           </table>
         </div>
 
-        {/* 🔢 CONTROLES DE PAGINACIÓN */}
-        {totalPages > 1 && (
-          <div className="pagination-container">
-            <div className="pagination-info">
-              Mostrando {startIndex + 1} - {Math.min(endIndex, alertasFiltradas.length)} de {alertasFiltradas.length} alertas
-            </div>
-            
-            <div className="pagination-controls">
-              <div className="items-per-page">
-                <label>Registros por página:</label>
-                <select 
-                  value={itemsPerPage} 
-                  onChange={(e) => setItemsPerPage(Number(e.target.value))}
-                >
-                  <option value={5}>5</option>
-                  <option value={10}>10</option>
-                  <option value={25}>25</option>
-                  <option value={50}>50</option>
-                </select>
-              </div>
-              
-              <div className="pagination-buttons">
-                <button 
-                  className="pagination-btn" 
-                  onClick={goToFirst} 
-                  disabled={currentPage === 1}
-                  title="Primera página"
-                >
-                  <FontAwesomeIcon icon={faAngleDoubleLeft} />
-                </button>
-                <button 
-                  className="pagination-btn" 
-                  onClick={goToPrevious} 
-                  disabled={currentPage === 1}
-                  title="Página anterior"
-                >
-                  <FontAwesomeIcon icon={faChevronLeft} />
-                </button>
-                
-                {getPaginationNumbers().map(page => (
-                  <button
-                    key={page}
-                    className={`pagination-btn ${currentPage === page ? 'active' : ''}`}
-                    onClick={() => goToPage(page)}
-                  >
-                    {page}
-                  </button>
-                ))}
-                
-                <button 
-                  className="pagination-btn" 
-                  onClick={goToNext} 
-                  disabled={currentPage === totalPages}
-                  title="Página siguiente"
-                >
-                  <FontAwesomeIcon icon={faChevronRight} />
-                </button>
-                <button 
-                  className="pagination-btn" 
-                  onClick={goToLast} 
-                  disabled={currentPage === totalPages}
-                  title="Última página"
-                >
-                  <FontAwesomeIcon icon={faAngleDoubleRight} />
-                </button>
-              </div>
-            </div>
-          </div>
+        {/* PAGINACIÓN */}
+        {alertasFiltradas.length > 0 && (
+          <Pagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            onPageChange={setCurrentPage}
+            itemsPerPage={itemsPerPage}
+            onItemsPerPageChange={setItemsPerPage}
+            totalItems={alertasFiltradas.length}
+          />
         )}
       </div>
     </div>

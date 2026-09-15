@@ -1,5 +1,6 @@
 /* ============================================================
-  HojaDeVida.jsx — Dashboard con Iconos Font Awesome
+  HojaDeVida.jsx — Página de Hoja de Vida del Dispositivo
+  INDUSYNC CONNECT - 
   ============================================================ */
 import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
@@ -10,7 +11,7 @@ import {
   faThermometerHalf, faCircle, faBroadcastTower, faSatelliteDish,
   faSearch, faEdit, faTrash, faArrowRight, faInbox, faCheckCircle,
   faBell, faHourglassHalf, faChartLine, faExclamationTriangle,
-  faTachometerAlt, faIndustry, faCalendarAlt, faUser, faPlus, faBuilding, faClock
+  faTachometerAlt, faIndustry, faCalendarAlt, faUser, faPlus, faBuilding, faClock, faSync
 } from '@fortawesome/free-solid-svg-icons';
 import './HojaDeVida.css';
 
@@ -93,6 +94,7 @@ const HojaDeVida = () => {
     descripcion_trabajo: ''
   });
   const [loading, setLoading] = useState(false);
+  const [lastUpdate, setLastUpdate] = useState(new Date());
   
   const [busquedaMantenimientos, setBusquedaMantenimientos] = useState('');
   const [filtroEstadoMantenimiento, setFiltroEstadoMantenimiento] = useState('TODOS');
@@ -104,19 +106,37 @@ const HojaDeVida = () => {
   const [pageAlertas, setPageAlertas] = useState(1);
   const [itemsPerAlerta, setItemsPerAlerta] = useState(5);
 
-  useEffect(() => { cargarDatos(); }, [id]);
-
-  const cargarDatos = () => {
-    const token = localStorage.getItem('token');
-    axios.get(`${API_MANAGE}/api/devices/${id}`, {
-      headers: { Authorization: `Bearer ${token}` },
-    })
-      .then((r) => setData(r.data.data))
-      .catch((err) => {
-        console.error('Error cargando dispositivo:', err);
-        setData(null);
+  // Función para cargar datos
+  const cargarDatos = async () => {
+    try {
+      setLoading(true);
+      const token = localStorage.getItem('token');
+      const response = await axios.get(`${API_MANAGE}/api/devices/${id}`, {
+        headers: { Authorization: `Bearer ${token}` },
       });
+      setData(response.data.data);
+      setLastUpdate(new Date());
+    } catch (err) {
+      console.error('Error cargando dispositivo:', err);
+      setData(null);
+    } finally {
+      setLoading(false);
+    }
   };
+
+  useEffect(() => { 
+    cargarDatos(); 
+  }, [id]);
+
+  // 🔔 ACTUALIZACIÓN AUTOMÁTICA - Cada 30 segundos
+  useEffect(() => {
+    const interval = setInterval(() => {
+      console.log('🔄 Actualizando hoja de vida automáticamente...');
+      cargarDatos();
+    }, 30000); // Actualizar cada 30 segundos
+
+    return () => clearInterval(interval);
+  }, [id]);
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -132,7 +152,7 @@ const HojaDeVida = () => {
       setShowModal(false);
       setEditMode(false);
       setFormData({ tipo_mantenimiento: 'CORRECTIVO', tecnico_responsable: '', descripcion_trabajo: '' });
-      cargarDatos();
+      await cargarDatos();
     } catch (error) {
       console.error('Error al crear OT:', error);
       alert('Error al crear la orden de trabajo');
@@ -161,7 +181,7 @@ const HojaDeVida = () => {
       setShowModal(false);
       setEditMode(false);
       setFormData({ tipo_mantenimiento: 'CORRECTIVO', tecnico_responsable: '', descripcion_trabajo: '' });
-      cargarDatos();
+      await cargarDatos();
     } catch (error) {
       console.error('Error al actualizar OT:', error);
       alert('Error al actualizar la orden de trabajo');
@@ -173,7 +193,7 @@ const HojaDeVida = () => {
     const token = localStorage.getItem('token');
     try {
       await axios.delete(`${API_MANAGE}/api/mantenimientos/${otId}`, { headers: { Authorization: `Bearer ${token}` } });
-      cargarDatos();
+      await cargarDatos();
     } catch (error) {
       console.error('Error al eliminar OT:', error);
       alert('Error al eliminar la orden de trabajo');
@@ -185,7 +205,7 @@ const HojaDeVida = () => {
     const token = localStorage.getItem('token');
     try {
       await axios.patch(`${API_MANAGE}/api/mantenimientos/${otId}/avanzar`, {}, { headers: { Authorization: `Bearer ${token}` } });
-      cargarDatos();
+      await cargarDatos();
     } catch (error) {
       console.error('Error al avanzar OT:', error);
       alert('Error al avanzar la orden de trabajo');
@@ -251,10 +271,19 @@ const HojaDeVida = () => {
             <span className={`hv-estado-badge ${String(equipo.estado).toUpperCase().includes('ACTIV') ? 'activo' : 'inactivo'}`}>
               <FontAwesomeIcon icon={faCircle} size="xs" /> {String(equipo.estado || '—').toUpperCase()}
             </span>
+            <span className="hv-last-update">
+              <FontAwesomeIcon icon={faSync} className={loading ? 'spinning' : ''} />
+              Actualizado: {lastUpdate.toLocaleTimeString()}
+            </span>
           </div>
-          <button className="hv-btn-volver" onClick={() => navigate('/dashboard')}>
-            <FontAwesomeIcon icon={faArrowRight} rotation={180} /> Volver al Dashboard
-          </button>
+          <div className="hv-header-actions">
+            <button className="hv-btn-refresh" onClick={cargarDatos} title="Actualizar ahora" disabled={loading}>
+              <FontAwesomeIcon icon={faSync} />
+            </button>
+            <button className="hv-btn-volver" onClick={() => navigate('/dashboard')}>
+              <FontAwesomeIcon icon={faArrowRight} rotation={180} /> Volver al Dashboard
+            </button>
+          </div>
         </div>
       </div>
 
