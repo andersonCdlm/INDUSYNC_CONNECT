@@ -19,62 +19,67 @@ const AlertasTable = ({ alertasCriticas, onRefresh }) => {
   const [busqueda, setBusqueda] = useState('');
   const [filtroSeveridad, setFiltroSeveridad] = useState('TODAS');
   const [filtroEmpresa, setFiltroEmpresa] = useState('TODAS');
-  const [alertaSeleccionada, setAlertaSeleccionada] = useState(null);
   
   // Estados para paginación
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
 
-  // 🔍 DEBUG: Ver qué datos llegan del backend
+  // ✅ DEBUG: Ver la estructura real de los datos
   useEffect(() => {
-    console.log('📥 DATOS CRUDOS DEL BACKEND:', alertasCriticas);
     if (alertasCriticas && alertasCriticas.length > 0) {
-      console.log('📊 Primera alerta completa:', JSON.stringify(alertasCriticas[0], null, 2));
-      console.log(' Keys disponibles:', Object.keys(alertasCriticas[0]));
+      console.log('📊 Estructura completa de la primera alerta:', alertasCriticas[0]);
+      console.log('🔑 Keys disponibles:', Object.keys(alertasCriticas[0]));
     }
   }, [alertasCriticas]);
 
-  // ✅ CAPA DE NORMALIZACIÓN: Adapta la respuesta del backend
+  // ✅ CAPA DE NORMALIZACIÓN ROBUSTA
   const alertasNormalizadas = useMemo(() => {
     if (!alertasCriticas || !Array.isArray(alertasCriticas)) return [];
     
     return alertasCriticas.map(a => {
-      // 🔍 DEBUG: Ver cada campo
-      const empresaData = a.nombre_empresa || a.nombre || a.empresa || 'Sin asignar';
+      // ✅ Buscar en TODOS los posibles nombres de campo
+      const rawDeviceId = a.id_dispositivo || 
+                          a.dispositivo_id || 
+                          a.device_id || 
+                          a.deviceId || 
+                          a.id_equipo || 
+                          a.equipo_id || 
+                          a.maquina_id || 
+                          a.sensor_id || 
+                          a.id_sensor ||
+                          a.id;
       
-      console.log('🔎 Procesando alerta:', {
-        id: a.id || a.id_alerta,
-        dispositivo: a.dispositivo || a.nombre_maquina,
-        empresa_raw: a.nombre_empresa,
-        empresa_final: empresaData
-      });
-      
-      return ({
-      id_alerta: a.id || a.id_alerta,
-      nombre_maquina: a.dispositivo || a.nombre_maquina || `Dispositivo #${a.id_dispositivo || 'N/A'}`,
-      id_dispositivo: a.id_dispositivo || 'N/A',
-      tipo_alerta: a.tipo || a.tipo_alerta || 'GENERAL',
-      descripcion: a.descripcion || 'Sin descripción',
-      severidad: (a.severidad || 'BAJA').toUpperCase(),
-      resuelto: a.resuelto,
-      timestamp_alerta: a.fecha || a.timestamp_alerta || new Date().toISOString(),
-      // 🔧 CAMBIO: Probar diferentes nombres de campo
-      nombre_empresa: empresaData,
-      id_empresa: a.id_empresa,
-      valor: a.valor !== undefined ? a.valor : 'N/A',
-      umbral: a.umbral !== undefined ? a.umbral : 'N/A',
-      unidad: a.unidad || ''
-    });
+      return {
+        id_alerta: a.id_alerta || a.id,
+        // ✅ Solo usar el ID si existe y no es un objeto
+        id_dispositivo: (rawDeviceId !== undefined && rawDeviceId !== null && rawDeviceId !== '') 
+                        ? String(rawDeviceId) 
+                        : 'N/A',
+        // ✅ El nombre puede venir de otros campos
+        nombre_maquina: a.nombre_maquina || 
+                        a.nombre || 
+                        a.maquina || 
+                        a.dispositivo || 
+                        a.equipo || 
+                        'Sin nombre',
+        tipo_alerta: a.tipo || a.tipo_alerta || 'GENERAL',
+        descripcion: a.descripcion || 'Sin descripción',
+        severidad: (a.severidad || 'BAJA').toUpperCase(),
+        resuelto: a.resuelto || false,
+        timestamp_alerta: a.fecha || a.timestamp_alerta || a.createdAt || a.created_at || new Date().toISOString(),
+        nombre_empresa: a.nombre_empresa || a.empresa || a.cliente || 'Sin asignar',
+        id_empresa: a.id_empresa || a.empresaId || a.cliente_id,
+        valor: a.valor !== undefined ? a.valor : 'N/A',
+        umbral: a.umbral !== undefined ? a.umbral : 'N/A',
+        unidad: a.unidad || ''
+      };
     });
   }, [alertasCriticas]);
-
-  console.log('🚨 Alertas normalizadas:', alertasNormalizadas);
 
   // Obtener empresas únicas para el filtro
   const empresasUnicas = useMemo(() => {
     if (!alertasNormalizadas) return [];
-    const empresas = [...new Set(alertasNormalizadas.map(a => a.nombre_empresa))];
-    console.log('🏢 Empresas únicas detectadas:', empresas);
+    const empresas = [...new Set(alertasNormalizadas.map(a => a.nombre_empresa).filter(Boolean))];
     return ['TODAS', ...empresas];
   }, [alertasNormalizadas]);
 
@@ -84,9 +89,10 @@ const AlertasTable = ({ alertasCriticas, onRefresh }) => {
 
     return alertasNormalizadas.filter(alerta => {
       const coincideBusqueda = 
-        alerta.nombre_maquina.toLowerCase().includes(busqueda.toLowerCase()) ||
-        alerta.tipo_alerta.toLowerCase().includes(busqueda.toLowerCase()) ||
-        alerta.descripcion.toLowerCase().includes(busqueda.toLowerCase());
+        (alerta.nombre_maquina || '').toLowerCase().includes(busqueda.toLowerCase()) ||
+        (alerta.id_dispositivo || '').toLowerCase().includes(busqueda.toLowerCase()) ||
+        (alerta.tipo_alerta || '').toLowerCase().includes(busqueda.toLowerCase()) ||
+        (alerta.descripcion || '').toLowerCase().includes(busqueda.toLowerCase());
       
       const coincideSeveridad = 
         filtroSeveridad === 'TODAS' || 
@@ -253,7 +259,7 @@ const AlertasTable = ({ alertasCriticas, onRefresh }) => {
             <FontAwesomeIcon icon={faSearch} className="search-icon" />
             <input
               type="text"
-              placeholder="Buscar por equipo, tipo o descripción..."
+              placeholder="Buscar por equipo, ID, tipo o descripción..."
               value={busqueda}
               onChange={(e) => setBusqueda(e.target.value)}
               className="buscador-input"
@@ -269,7 +275,7 @@ const AlertasTable = ({ alertasCriticas, onRefresh }) => {
             <option value="CRITICA">🔴 Crítica</option>
             <option value="ALTA">🟠 Alta</option>
             <option value="MEDIA">🟡 Media</option>
-            <option value="BAJA">🟢 Baja</option>
+            <option value="BAJA"> Baja</option>
           </select>
 
           <select
@@ -316,11 +322,10 @@ const AlertasTable = ({ alertasCriticas, onRefresh }) => {
                   
                   return (
                     <tr key={alerta.id_alerta} className={esCritica ? 'critica' : ''}>
+                      {/* ✅ COLUMNA EQUIPO (Muestra nombre e ID del dispositivo) */}
                       <td>
-                        <div className="equipo-info">
-                          <span className="equipo-nombre">{alerta.nombre_maquina}</span>
-                          <span className="equipo-id">{alerta.id_dispositivo}</span>
-                        </div>
+                        <div className="equipo-nombre">{alerta.nombre_maquina}</div>
+                        <div className="equipo-id">{alerta.id_dispositivo}</div>
                       </td>
                       
                       <td>
