@@ -3,7 +3,7 @@
   INDUSYNC CONNECT
   ============================================================ */
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { 
   faSearch, faExclamationTriangle, faCheckCircle,
@@ -21,28 +21,72 @@ const AlertasTable = ({ alertasCriticas, onRefresh }) => {
   const [filtroEmpresa, setFiltroEmpresa] = useState('TODAS');
   const [alertaSeleccionada, setAlertaSeleccionada] = useState(null);
   
-  // ✅ NUEVO: Estados para paginación
+  // Estados para paginación
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
 
-  console.log('🚨 Alertas recibidas:', alertasCriticas);
-
-  // Obtener empresas únicas
-  const empresasUnicas = useMemo(() => {
-    if (!alertasCriticas) return [];
-    const empresas = [...new Set(alertasCriticas.map(a => a.nombre_empresa || 'Sin asignar'))];
-    return ['TODAS', ...empresas];
+  // 🔍 DEBUG: Ver qué datos llegan del backend
+  useEffect(() => {
+    console.log('📥 DATOS CRUDOS DEL BACKEND:', alertasCriticas);
+    if (alertasCriticas && alertasCriticas.length > 0) {
+      console.log('📊 Primera alerta completa:', JSON.stringify(alertasCriticas[0], null, 2));
+      console.log(' Keys disponibles:', Object.keys(alertasCriticas[0]));
+    }
   }, [alertasCriticas]);
+
+  // ✅ CAPA DE NORMALIZACIÓN: Adapta la respuesta del backend
+  const alertasNormalizadas = useMemo(() => {
+    if (!alertasCriticas || !Array.isArray(alertasCriticas)) return [];
+    
+    return alertasCriticas.map(a => {
+      // 🔍 DEBUG: Ver cada campo
+      const empresaData = a.nombre_empresa || a.nombre || a.empresa || 'Sin asignar';
+      
+      console.log('🔎 Procesando alerta:', {
+        id: a.id || a.id_alerta,
+        dispositivo: a.dispositivo || a.nombre_maquina,
+        empresa_raw: a.nombre_empresa,
+        empresa_final: empresaData
+      });
+      
+      return ({
+      id_alerta: a.id || a.id_alerta,
+      nombre_maquina: a.dispositivo || a.nombre_maquina || `Dispositivo #${a.id_dispositivo || 'N/A'}`,
+      id_dispositivo: a.id_dispositivo || 'N/A',
+      tipo_alerta: a.tipo || a.tipo_alerta || 'GENERAL',
+      descripcion: a.descripcion || 'Sin descripción',
+      severidad: (a.severidad || 'BAJA').toUpperCase(),
+      resuelto: a.resuelto,
+      timestamp_alerta: a.fecha || a.timestamp_alerta || new Date().toISOString(),
+      // 🔧 CAMBIO: Probar diferentes nombres de campo
+      nombre_empresa: empresaData,
+      id_empresa: a.id_empresa,
+      valor: a.valor !== undefined ? a.valor : 'N/A',
+      umbral: a.umbral !== undefined ? a.umbral : 'N/A',
+      unidad: a.unidad || ''
+    });
+    });
+  }, [alertasCriticas]);
+
+  console.log('🚨 Alertas normalizadas:', alertasNormalizadas);
+
+  // Obtener empresas únicas para el filtro
+  const empresasUnicas = useMemo(() => {
+    if (!alertasNormalizadas) return [];
+    const empresas = [...new Set(alertasNormalizadas.map(a => a.nombre_empresa))];
+    console.log('🏢 Empresas únicas detectadas:', empresas);
+    return ['TODAS', ...empresas];
+  }, [alertasNormalizadas]);
 
   // Filtrar alertas
   const alertasFiltradas = useMemo(() => {
-    if (!alertasCriticas || !Array.isArray(alertasCriticas)) return [];
+    if (!alertasNormalizadas || !Array.isArray(alertasNormalizadas)) return [];
 
-    return alertasCriticas.filter(alerta => {
+    return alertasNormalizadas.filter(alerta => {
       const coincideBusqueda = 
-        alerta.nombre_maquina?.toLowerCase().includes(busqueda.toLowerCase()) ||
-        alerta.tipo_alerta?.toLowerCase().includes(busqueda.toLowerCase()) ||
-        alerta.descripcion?.toLowerCase().includes(busqueda.toLowerCase());
+        alerta.nombre_maquina.toLowerCase().includes(busqueda.toLowerCase()) ||
+        alerta.tipo_alerta.toLowerCase().includes(busqueda.toLowerCase()) ||
+        alerta.descripcion.toLowerCase().includes(busqueda.toLowerCase());
       
       const coincideSeveridad = 
         filtroSeveridad === 'TODAS' || 
@@ -50,45 +94,34 @@ const AlertasTable = ({ alertasCriticas, onRefresh }) => {
       
       const coincideEmpresa = 
         filtroEmpresa === 'TODAS' || 
-        (alerta.nombre_empresa || 'Sin asignar') === filtroEmpresa;
+        alerta.nombre_empresa === filtroEmpresa;
       
       return coincideBusqueda && coincideSeveridad && coincideEmpresa;
     });
-  }, [alertasCriticas, busqueda, filtroSeveridad, filtroEmpresa]);
+  }, [alertasNormalizadas, busqueda, filtroSeveridad, filtroEmpresa]);
 
-  // ✅ NUEVO: Calcular paginación
+  // Calcular paginación
   const totalPages = Math.ceil(alertasFiltradas.length / itemsPerPage);
   const startIndex = (currentPage - 1) * itemsPerPage;
   const endIndex = startIndex + itemsPerPage;
   const alertasPaginadas = alertasFiltradas.slice(startIndex, endIndex);
 
-  // ✅ NUEVO: Resetear a página 1 cuando cambian los filtros
-  React.useEffect(() => {
+  // Resetear a página 1 cuando cambian los filtros
+  useEffect(() => {
     setCurrentPage(1);
   }, [busqueda, filtroSeveridad, filtroEmpresa, itemsPerPage]);
 
-  // ✅ NUEVO: Funciones de navegación
+  // Funciones de navegación
   const goToPage = (page) => {
     setCurrentPage(Math.max(1, Math.min(page, totalPages)));
   };
 
-  const goToPrevious = () => {
-    goToPage(currentPage - 1);
-  };
+  const goToPrevious = () => goToPage(currentPage - 1);
+  const goToNext = () => goToPage(currentPage + 1);
+  const goToFirst = () => goToPage(1);
+  const goToLast = () => goToPage(totalPages);
 
-  const goToNext = () => {
-    goToPage(currentPage + 1);
-  };
-
-  const goToFirst = () => {
-    goToPage(1);
-  };
-
-  const goToLast = () => {
-    goToPage(totalPages);
-  };
-
-  // ✅ NUEVO: Generar números de página
+  // Generar números de página
   const getPaginationNumbers = () => {
     const pages = [];
     const maxVisible = 5;
@@ -123,7 +156,7 @@ const AlertasTable = ({ alertasCriticas, onRefresh }) => {
     }
   };
 
-  // ✅ Reemplazar emojis por iconos de FontAwesome
+  // Iconos de severidad
   const getSeveridadIcon = (severidad) => {
     switch(severidad) {
       case 'CRITICA': return faExclamationTriangle;
@@ -133,7 +166,7 @@ const AlertasTable = ({ alertasCriticas, onRefresh }) => {
     }
   };
 
-  // ✅ Icono según tipo de alerta
+  // Icono según tipo de alerta
   const getTipoAlertaIcon = (tipo) => {
     switch(tipo) {
       case 'TEMPERATURA': return faThermometerHalf;
@@ -174,12 +207,12 @@ const AlertasTable = ({ alertasCriticas, onRefresh }) => {
     const mensaje = `🚨 DETALLES DE ALERTA\n\n` +
       `Equipo: ${alerta.nombre_maquina}\n` +
       `ID Dispositivo: ${alerta.id_dispositivo}\n` +
-      `Empresa: ${alerta.nombre_empresa || 'Sin asignar'}\n` +
+      `Empresa: ${alerta.nombre_empresa}\n` +
       `Tipo: ${alerta.tipo_alerta}\n` +
       `Severidad: ${alerta.severidad}\n` +
-      `Descripción: ${alerta.descripcion || 'Sin descripción'}\n` +
-      `Valor: ${alerta.valor}\n` +
-      `Umbral: ${alerta.umbral}\n` +
+      `Descripción: ${alerta.descripcion}\n` +
+      `Valor: ${alerta.valor} ${alerta.unidad}\n` +
+      `Umbral: ${alerta.umbral} ${alerta.unidad}\n` +
       `Fecha: ${new Date(alerta.timestamp_alerta).toLocaleString('es-CO')}\n` +
       `Hace: ${timeAgo(alerta.timestamp_alerta)}`;
     
@@ -192,7 +225,6 @@ const AlertasTable = ({ alertasCriticas, onRefresh }) => {
       `Equipo: ${alerta.nombre_maquina}\n` +
       `Alerta: ${alerta.tipo_alerta} (${alerta.severidad})\n\n` +
       `Redirigiendo al módulo de OTs...`);
-    // window.location.href = `/ots/nueva?alerta=${alerta.id_alerta}`;
   };
 
   if (!alertasCriticas) {
@@ -234,9 +266,10 @@ const AlertasTable = ({ alertasCriticas, onRefresh }) => {
             className="filtro-select"
           >
             <option value="TODAS">Todas las severidades</option>
-            <option value="CRITICA"> Crítica</option>
+            <option value="CRITICA">🔴 Crítica</option>
             <option value="ALTA">🟠 Alta</option>
             <option value="MEDIA">🟡 Media</option>
+            <option value="BAJA">🟢 Baja</option>
           </select>
 
           <select
@@ -293,7 +326,7 @@ const AlertasTable = ({ alertasCriticas, onRefresh }) => {
                       <td>
                         <span className="empresa-nombre">
                           <FontAwesomeIcon icon={faBuilding} className="empresa-icon" />
-                          {alerta.nombre_empresa || 'Sin asignar'}
+                          {alerta.nombre_empresa}
                         </span>
                       </td>
                       
@@ -314,10 +347,10 @@ const AlertasTable = ({ alertasCriticas, onRefresh }) => {
                       <td>
                         <div className="valores">
                           <span className="valor-actual">
-                            {alerta.valor} {alerta.unidad || ''}
+                            {alerta.valor} {alerta.unidad}
                           </span>
                           <span className="valor-umbral">
-                            Umbral: {alerta.umbral} {alerta.unidad || ''}
+                            Umbral: {alerta.umbral} {alerta.unidad}
                           </span>
                         </div>
                       </td>
@@ -372,7 +405,7 @@ const AlertasTable = ({ alertasCriticas, onRefresh }) => {
             </table>
           </div>
 
-          {/* ✅ NUEVO: Controles de paginación */}
+          {/* Controles de paginación */}
           {totalPages > 1 && (
             <div className="pagination-container">
               <div className="pagination-info">

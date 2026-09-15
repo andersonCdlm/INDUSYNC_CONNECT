@@ -1,7 +1,7 @@
 ﻿/* ============================================================
-   Umbrales.css — Gestión de Umbrales ADMIN_EMPRESA
-   INDUSYNC CONNECT
-   ============================================================ */
+  Umbrales.css — Gestión de Umbrales ADMIN_EMPRESA
+  INDUSYNC CONNECT
+  ============================================================ */
 
 /* ===== RESET Y CONTENEDOR PRINCIPAL ===== */
 .umbrales-container * {
@@ -68,9 +68,10 @@
   display: flex;
   align-items: center;
   gap: 12px;
+  flex-wrap: wrap;
 }
 
-/* ===== ALERTA DE ÉXITO ===== */
+/* ===== ALERTAS (ÉXITO Y ERROR) ===== */
 .alerta-exito {
   display: inline-flex;
   align-items: center;
@@ -82,6 +83,20 @@
   font-weight: 600;
   font-size: 14px;
   border: 1px solid #6ee7b7;
+  animation: slideIn 0.3s ease;
+}
+
+.alerta-error {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #fee2e2;
+  color: #991b1b;
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 14px;
+  border: 1px solid #fca5a5;
   animation: slideIn 0.3s ease;
 }
 
@@ -97,7 +112,7 @@
 
 .umbrales-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
   gap: 24px;
   margin-bottom: 24px;
 }
@@ -136,17 +151,17 @@
   flex-shrink: 0;
 }
 
-.umbral-card-temperatura .umbral-icon { 
+.umbral-icon-temperatura { 
   background: #fee2e2; 
   color: #dc2626; 
 }
 
-.umbral-card-presion .umbral-icon { 
+.umbral-icon-presion { 
   background: #dbeafe; 
   color: #2563eb; 
 }
 
-.umbral-card-vibracion .umbral-icon { 
+.umbral-icon-vibracion { 
   background: #fef3c7; 
   color: #d97706; 
 }
@@ -158,7 +173,7 @@
   font-weight: 700;
 }
 
-/* ===== INPUTS ===== */
+/* ===== INPUTS Y VALIDACIONES ===== */
 .umbral-inputs {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -194,50 +209,196 @@
   box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
 }
 
-/* Eliminar flechas de los inputs numéricos - Chrome/Safari/Edge */
+/* Estados de error en inputs */
+.input-group.error input,
+.input-error {
+  border-color: #ef4444 !important;
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+.input-group.error input:focus {
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.1);
+}
+
+.validation-message {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: #ef4444;
+  margin-top: 6px;
+  font-weight: 600;
+  animation: slideIn 0.2s ease;
+}
+
+/* Eliminar flechas de los inputs numéricos */
 .input-group input::-webkit-outer-spin-button,
 .input-group input::-webkit-inner-spin-button {
   -webkit-appearance: none;
   margin: 0;
 }
 
-/* Eliminar flechas de los inputs numéricos - Estándar moderno (Firefox y otros) */
 .input-group input[type="number"] {
+  -moz-appearance: textfield;
   appearance: textfield;
 }
 
-/* ===== BARRA DE RANGO ===== */
+/* ===== BARRA DE RANGO MEJORADA CON HANDLES ARRASTRABLES ===== */
 .umbral-range {
   padding: 10px 0;
 }
 
 .range-bar {
-  height: 8px;
-  background: #e2e8f0;
-  border-radius: 4px;
+  height: 12px;
+  background: transparent;
+  border-radius: 5px;
   position: relative;
-  overflow: hidden;
+  overflow: visible;
+  margin: 12px 0;
+  cursor: pointer;
+  padding: 0 10px;
+}
+
+.range-track {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 6px;
+  background: #cbd5e1;
+  border-radius: 3px;
 }
 
 .range-fill {
   position: absolute;
-  left: 20%;
-  right: 20%;
-  top: 0;
-  bottom: 0;
-  background: linear-gradient(90deg, #10b981, #f59e0b, #ef4444);
-  border-radius: 4px;
-  transition: all 0.3s ease;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 6px;
+  border-radius: 3px;
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 }
 
+.range-fill-temperatura {
+  background: linear-gradient(90deg, #10b981 0%, #f59e0b 50%, #ef4444 100%);
+}
+
+.range-fill-presion {
+  background: linear-gradient(90deg, #3b82f6 0%, #8b5cf6 50%, #ef4444 100%);
+}
+
+.range-fill-vibracion {
+  background: linear-gradient(90deg, #10b981 0%, #f59e0b 100%);
+}
+
+/* Handles (puntos) arrastrables */
+.range-handle {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 20px;
+  height: 20px;
+  background: white;
+  border: 3px solid #3b82f6;
+  border-radius: 50%;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  z-index: 10;
+  cursor: grab;
+  transition: transform 0.1s, box-shadow 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.range-handle::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  background: #3b82f6;
+  border-radius: 50%;
+}
+
+.range-handle-temperatura {
+  border-color: #ef4444;
+}
+
+.range-handle-temperatura::after {
+  background: #ef4444;
+}
+
+.range-handle-presion {
+  border-color: #3b82f6;
+}
+
+.range-handle-presion::after {
+  background: #3b82f6;
+}
+
+.range-handle-vibracion {
+  border-color: #f59e0b;
+}
+
+.range-handle-vibracion::after {
+  background: #f59e0b;
+}
+
+.range-handle:hover {
+  transform: translate(-50%, -50%) scale(1.15);
+  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
+}
+
+.range-handle.dragging {
+  cursor: grabbing;
+  transform: translate(-50%, -50%) scale(1.2);
+  box-shadow: 0 6px 16px rgba(59, 130, 246, 0.5);
+  z-index: 20;
+}
+
+/* Tooltip en los handles */
+.handle-tooltip {
+  position: absolute;
+  bottom: 28px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #0f172a;
+  color: white;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+.range-handle:hover .handle-tooltip,
+.range-handle.dragging .handle-tooltip {
+  opacity: 1;
+}
+
+/* Etiquetas de rango */
 .range-labels {
   display: flex;
   justify-content: space-between;
-  margin-top: 8px;
+  margin-top: 12px;
   font-size: 12px;
   color: #64748b;
   font-weight: 600;
   font-family: 'Courier New', Courier, monospace;
+}
+
+.range-labels .range-min {
+  color: #3b82f6;
+  font-weight: 700;
+}
+
+.range-labels .range-max {
+  color: #ef4444;
+  font-weight: 700;
 }
 
 /* ===== BOTÓN DE GUARDAR ===== */
@@ -267,11 +428,13 @@
   box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
 }
 
-.btn-guardar:disabled {
+.btn-guardar:disabled,
+.btn-disabled {
   background: #94a3b8;
   cursor: not-allowed;
   transform: none;
   box-shadow: none;
+  opacity: 0.7;
 }
 
 /* ===== CAJA DE INFORMACIÓN ===== */
@@ -285,7 +448,7 @@
 }
 
 .info-umbrales h3 {
-  margin: 0 0 12px 0;
+  margin: 0 0 16px 0;
   color: #0f172a;
   display: flex;
   align-items: center;
@@ -295,14 +458,24 @@
 
 .info-umbrales ul {
   margin: 0;
-  padding-left: 20px;
+  padding-left: 0;
+  list-style: none;
   color: #475569;
 }
 
 .info-umbrales li {
-  margin-bottom: 8px;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 12px;
   line-height: 1.6;
   font-size: 14px;
+}
+
+.info-umbrales li svg {
+  margin-top: 4px;
+  color: #3b82f6;
+  flex-shrink: 0;
 }
 
 .info-umbrales strong {
@@ -340,5 +513,14 @@
   .btn-guardar {
     width: 100%;
     justify-content: center;
+  }
+  
+  .range-handle {
+    width: 24px;
+    height: 24px;
+  }
+  
+  .range-bar {
+    height: 16px;
   }
 }

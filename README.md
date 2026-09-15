@@ -7,7 +7,7 @@ Medianas empresas del sector construcción.
 **SOLUCIONES INDUSYNC S.A.S.** — Bogotá, Colombia
 _SENA — Análisis y Desarrollo de Software — Ficha 2977389_
 
-##  Arquitectura (dirigida por eventos)
+## Arquitectura (dirigida por eventos)
 
 ```
 ESP32 (sensores 10 Hz) → MQTT (Mosquitto) → backend_manage (suscriptor Node.js)

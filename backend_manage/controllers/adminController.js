@@ -30,9 +30,15 @@ exports.getOverview = async (req, res) => {
       ORDER BY vw.ultima_conexion ASC
     `);
 
-    const alertasRes = await req.db.query(
-      `SELECT * FROM indusync.vw_alertas_pendientes WHERE severidad IN ('CRITICA','ALTA') LIMIT 10`
-    );
+    const alertasRes = await req.db.query(`
+      SELECT vw.*, e.nombre_empresa, e.nit
+      FROM indusync.vw_alertas_pendientes vw
+      LEFT JOIN indusync.dispositivos d ON d.id_dispositivo = vw.id_dispositivo
+      LEFT JOIN indusync.empresas e ON e.id_empresa = d.id_empresa
+      WHERE vw.severidad IN ('CRITICA','ALTA')
+      ORDER BY vw.timestamp_alerta DESC
+      LIMIT 10
+    `);
 
     const usuariosRes = await req.db.query(`
       SELECT u.id_usuario, u.nombre_usuario, u.email, u.activo, u.id_empresa,
@@ -301,12 +307,3 @@ exports.deleteDispositivo = async (req, res) => {
     res.status(500).json({ success: false, message: 'Error interno del servidor' });
   }
 };
-
-// ============================================================================
-// FIX: se eliminó el bloque final "module.exports = { getOverview, ... }"
-// que causaba el crash. Cada función ya se exporta individualmente arriba
-// con "exports.nombreFuncion = ...", así que ese bloque era redundante Y
-// estaba roto: usaba nombres sueltos (getOverview, listUsuarios...) que
-// nunca existieron como variables locales -> ReferenceError al cargar el
-// módulo, lo que tumbaba TODO el backend en un bucle de reinicio.
-// ============================================================================
