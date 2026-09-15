@@ -3,7 +3,12 @@
   INDUSYNC CONNECT
   ============================================================ */
 
-* { box-sizing: border-box; margin: 0; padding: 0; }
+/* ===== RESET Y VARIABLES ===== */
+* { 
+  box-sizing: border-box; 
+  margin: 0; 
+  padding: 0; 
+}
 
 :root {
   --bg: #f8fafc;
@@ -24,7 +29,7 @@ body {
   color: var(--text); 
 }
 
-/* ===== LAYOUT PRINCIPAL ===== */
+/* ===== 2. LAYOUT PRINCIPAL ===== */
 .dash { 
   display: flex; 
   min-height: 100vh; 
@@ -45,22 +50,26 @@ body {
   top: 0; 
   z-index: 100; 
 }
+
 .logo { 
   padding: 0 20px 20px; 
   border-bottom: 1px solid rgba(255,255,255,0.1); 
   margin-bottom: 20px; 
 }
+
 .logo h1 { 
   font-size: 22px; 
   font-weight: 800; 
   color: white; 
   letter-spacing: 1px; 
 }
+
 .logo span { 
   font-size: 12px; 
   color: #94a3b8; 
   letter-spacing: 2px; 
 }
+
 .sidebar nav { 
   flex: 1; 
   display: flex; 
@@ -68,6 +77,7 @@ body {
   gap: 4px; 
   padding: 0 12px; 
 }
+
 .nav-item { 
   padding: 12px 16px; 
   color: #cbd5e1; 
@@ -80,15 +90,18 @@ body {
   align-items: center; 
   gap: 10px; 
 }
+
 .nav-item:hover { 
   background: rgba(255,255,255,0.08); 
   color: white; 
 }
+
 .nav-item.activo { 
   background: var(--primary); 
   color: white; 
   font-weight: 600; 
 }
+
 .sidebar-footer { 
   padding: 16px 20px; 
   border-top: 1px solid rgba(255,255,255,0.1); 
@@ -96,6 +109,7 @@ body {
   color: #94a3b8; 
   font-size: 11px; 
 }
+
 .sync-status { 
   display: flex; 
   align-items: center; 
@@ -106,6 +120,7 @@ body {
   color: #10b981; 
   font-size: 12px; 
 }
+
 .sync-dot { 
   width: 8px; 
   height: 8px; 
@@ -122,14 +137,13 @@ body {
   flex-direction: column; 
 }
 
-/* ===== CONTENIDO CON ESPACIADO (IGUAL QUE DISPOSITIVOS) ===== */
 .content { 
   padding: 32px; 
   flex: 1; 
   background: #f0f4f8;
 }
 
-/* ===== DASHBOARD CONTAINER CON ESPACIADO ===== */
+/* ===== 3. DASHBOARD CONTAINER & HEADER ===== */
 .dashboard-container {
   padding: 24px 32px;
   max-width: 1400px;
@@ -137,7 +151,6 @@ body {
   width: 100%;
 }
 
-/* ===== HEADER ESTILO DISPOSITIVOS ===== */
 .disp-header-card {
   background: white;
   border-radius: 12px;
@@ -184,6 +197,27 @@ body {
   margin: 4px 0 0 0;
   color: #64748b;
   font-size: 14px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+/* ===== ACTUALIZACIÓN EN TIEMPO REAL ===== */
+.last-update {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 12px;
+  font-size: 12px;
+  color: #10b981;
+  font-weight: 500;
+  background: rgba(16, 185, 129, 0.1);
+  padding: 4px 10px;
+  border-radius: 12px;
+}
+
+.last-update svg.spinning {
+  animation: spin 1s linear infinite;
 }
 
 .disp-header-actions {
@@ -228,13 +262,20 @@ body {
   gap: 8px;
 }
 
-.disp-btn-primary:hover {
+.disp-btn-primary:hover:not(:disabled) {
   background: #2563eb;
   transform: translateY(-2px);
   box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
 }
 
-/* ===== LOADING ===== */
+.disp-btn-primary:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+/* ===== 4. LOADING STATES ===== */
 .cargando-container { 
   display: flex; 
   flex-direction: column; 
@@ -244,6 +285,7 @@ body {
   gap: 16px; 
   background: #f0f4f8; 
 }
+
 .cargando-spinner { 
   width: 48px; 
   height: 48px; 
@@ -252,16 +294,24 @@ body {
   border-radius: 50%; 
   animation: spin 1s linear infinite; 
 }
-@keyframes spin { to { transform: rotate(360deg); } }
-@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
 
-/* ===== KPIs GRID ===== */
+@keyframes spin { 
+  to { transform: rotate(360deg); } 
+}
+
+@keyframes pulse { 
+  0%, 100% { opacity: 1; } 
+  50% { opacity: 0.4; } 
+}
+
+/* ===== 5. KPIs GRID ===== */
 .kpis-grid { 
   display: grid; 
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); 
   gap: 20px; 
   margin-bottom: 24px; 
 }
+
 .kpi-card { 
   background: white; 
   border-radius: 12px; 
@@ -273,10 +323,12 @@ body {
   transition: all 0.3s ease; 
   border-left: 4px solid transparent; 
 }
+
 .kpi-card:hover { 
   transform: translateY(-4px); 
   box-shadow: 0 8px 16px rgba(0,0,0,0.1); 
 }
+
 .kpi-card.kpi-azul { border-left-color: #3b82f6; }
 .kpi-card.kpi-verde { border-left-color: #10b981; }
 .kpi-card.kpi-naranja { border-left-color: #f59e0b; }
@@ -294,12 +346,14 @@ body {
   width: 56px; 
   height: 56px; 
 }
+
 .kpi-card.kpi-azul .kpi-icon { background: #dbeafe; color: #2563eb; }
 .kpi-card.kpi-verde .kpi-icon { background: #d1fae5; color: #059669; }
 .kpi-card.kpi-naranja .kpi-icon { background: #fef3c7; color: #d97706; }
 .kpi-card.kpi-morado .kpi-icon { background: #ddd6fe; color: #7c3aed; }
 
 .kpi-content { flex: 1; min-width: 0; }
+
 .kpi-title { 
   margin: 0; 
   font-size: 12px; 
@@ -308,6 +362,7 @@ body {
   text-transform: uppercase; 
   letter-spacing: 0.5px; 
 }
+
 .kpi-value { 
   margin: 8px 0; 
   font-size: 30px; 
@@ -315,12 +370,14 @@ body {
   color: #0f172a; 
   line-height: 1; 
 }
+
 .kpi-footer { 
   display: flex; 
   flex-direction: column; 
   gap: 4px; 
   margin-top: 8px; 
 }
+
 .kpi-trend { 
   font-size: 12px; 
   font-weight: 600; 
@@ -328,8 +385,10 @@ body {
   align-items: center; 
   gap: 4px; 
 }
+
 .kpi-trend.up { color: #10b981; }
 .kpi-trend.down { color: #ef4444; }
+
 .kpi-subtitle { 
   color: #94a3b8; 
   font-size: 12px; 
@@ -338,13 +397,14 @@ body {
   gap: 4px; 
 }
 
-/* ===== CHARTS GRID (3 COLUMNAS) ===== */
+/* ===== 6. CHARTS GRID ===== */
 .charts-grid { 
   display: grid; 
   grid-template-columns: repeat(3, 1fr); 
   gap: 20px; 
   margin-bottom: 24px; 
 }
+
 .chart-card { 
   background: white; 
   border-radius: 12px; 
@@ -355,6 +415,7 @@ body {
   flex-direction: column; 
   border: 1px solid #e5e7eb;
 }
+
 .card { 
   background: white; 
   border-radius: 12px; 
@@ -363,12 +424,14 @@ body {
   margin-bottom: 24px; 
   border: 1px solid #e5e7eb;
 }
+
 .card-head { 
   display: flex; 
   justify-content: space-between; 
   align-items: center; 
   margin-bottom: 20px; 
 }
+
 .card-head h4 { 
   margin: 0; 
   font-size: 16px; 
@@ -389,6 +452,7 @@ body {
   background: #f1f5f9; 
   color: #475569; 
 }
+
 .chip-verde { background: #d1fae5; color: #065f46; }
 .chip-naranja { background: #fef3c7; color: #92400e; }
 .chip-rojo { background: #fee2e2; color: #991b1b; }
@@ -401,9 +465,11 @@ body {
   height: 160px; 
   margin: 0 auto; 
 }
+
 .donut { width: 100%; height: 100%; }
 .donut-track { fill: none; stroke: #e2e8f0; stroke-width: 14; }
 .donut-value { fill: none; stroke-linecap: round; }
+
 .donut-center { 
   position: absolute; 
   top: 50%; 
@@ -411,6 +477,7 @@ body {
   transform: translate(-50%, -50%); 
   text-align: center; 
 }
+
 .donut-num { 
   display: block; 
   font-size: 24px; 
@@ -418,6 +485,7 @@ body {
   color: #0f172a; 
   line-height: 1; 
 }
+
 .donut-label { 
   display: block; 
   font-size: 11px; 
@@ -433,7 +501,9 @@ body {
 .gauge-fill { fill: none; stroke-width: 14; stroke-linecap: round; transition: stroke-dasharray 1s ease-out; }
 .gauge-needle { stroke: #0f172a; stroke-width: 3; stroke-linecap: round; transition: transform 1s ease-out; }
 .gauge-pivot { fill: #0f172a; }
+
 .gauge-info { margin-top: 8px; }
+
 .gauge-num { 
   display: block; 
   font-size: 28px; 
@@ -441,11 +511,13 @@ body {
   color: #0f172a; 
   line-height: 1; 
 }
+
 .gauge-label { 
   font-size: 11px; 
   color: #64748b; 
   text-transform: uppercase; 
 }
+
 .gauge-legend { 
   display: flex; 
   justify-content: center; 
@@ -454,17 +526,20 @@ body {
   font-size: 12px; 
   color: #64748b; 
 }
+
 .gauge-legend span { 
   display: flex; 
   align-items: center; 
   gap: 4px; 
 }
+
 .dot { 
   display: inline-block; 
   width: 10px; 
   height: 10px; 
   border-radius: 50%; 
 }
+
 .dot.azul { background: #3b82f6; }
 .dot.verde { background: #10b981; }
 .dot.naranja { background: #f59e0b; }
@@ -477,12 +552,14 @@ body {
   flex-direction: column; 
   justify-content: flex-end; 
 }
+
 .chart-svg { width: 100%; height: 200px; }
 .chart-grid { stroke: #e2e8f0; stroke-width: 1; }
 .chart-label { font-size: 11px; fill: #64748b; text-anchor: middle; }
 .linea { fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 .linea.produccion { stroke: #3b82f6; }
 .linea.eficiencia { stroke: #f59e0b; stroke-dasharray: 5,3; }
+
 .chart-legend { 
   display: flex; 
   justify-content: center; 
@@ -491,24 +568,27 @@ body {
   font-size: 11px; 
   color: #64748b; 
 }
+
 .chart-legend span { 
   display: flex; 
   align-items: center; 
   gap: 6px; 
 }
 
-/* ===== INFO GRID ===== */
+/* ===== 7. INFO GRID ===== */
 .info-grid { 
   display: grid; 
   grid-template-columns: repeat(2, 1fr); 
   gap: 20px; 
   margin-bottom: 24px; 
 }
+
 .eventos-list { 
   list-style: none; 
   padding: 0; 
   margin: 0; 
 }
+
 .evento-item { 
   display: flex; 
   gap: 12px; 
@@ -516,6 +596,7 @@ body {
   border-bottom: 1px solid #f1f5f9; 
   transition: background 0.2s; 
 }
+
 .evento-item:hover { background: #f8fafc; }
 .evento-item:last-child { border-bottom: none; }
 
@@ -528,17 +609,20 @@ body {
   width: 24px; 
   height: 24px; 
 }
+
 .evento-icon.rojo { color: #ef4444; }
 .evento-icon.naranja { color: #f59e0b; }
 .evento-icon.azul { color: #3b82f6; }
 
 .evento-content { flex: 1; min-width: 0; }
+
 .evento-title { 
   margin: 0; 
   font-size: 14px; 
   color: #0f172a; 
   font-weight: 500; 
 }
+
 .evento-time { 
   color: #94a3b8; 
   font-size: 12px; 
@@ -553,12 +637,14 @@ body {
   flex-direction: column; 
   gap: 4px; 
 }
+
 .mini-bar-row { 
   display: flex; 
   align-items: center; 
   gap: 12px; 
   padding: 8px 0; 
 }
+
 .mini-bar-label { 
   width: 80px; 
   font-size: 13px; 
@@ -566,6 +652,7 @@ body {
   color: #475569; 
   font-family: monospace; 
 }
+
 .mini-bar-track { 
   flex: 1; 
   height: 8px; 
@@ -573,14 +660,17 @@ body {
   border-radius: 4px; 
   overflow: hidden; 
 }
+
 .mini-bar-fill { 
   height: 100%; 
   border-radius: 4px; 
   transition: width 0.5s ease; 
 }
+
 .mini-bar-fill.azul { background: #3b82f6; }
 .mini-bar-fill.naranja { background: #f59e0b; }
 .mini-bar-fill.rojo { background: #ef4444; }
+
 .mini-bar-value { 
   width: 50px; 
   text-align: right; 
@@ -589,7 +679,7 @@ body {
   color: #0f172a; 
 }
 
-/* ===== TABLA MODERNA MEJORADA ===== */
+/* ===== 8. TABLA MODERNA ===== */
 .equipos-table-card { 
   background: white; 
   border-radius: 12px; 
@@ -598,6 +688,7 @@ body {
   margin-top: 24px; 
   border: 1px solid #e5e7eb;
 }
+
 .table-header { 
   display: flex; 
   justify-content: space-between; 
@@ -606,6 +697,7 @@ body {
   padding-bottom: 16px; 
   border-bottom: 2px solid #f1f5f9; 
 }
+
 .table-header h3 { 
   margin: 0; 
   font-size: 18px; 
@@ -615,19 +707,23 @@ body {
   align-items: center; 
   gap: 8px; 
 }
+
 .table-responsive { 
   overflow-x: auto; 
   border-radius: 8px; 
   border: 1px solid #e2e8f0; 
 }
+
 .modern-table { 
   width: 100%; 
   border-collapse: collapse; 
   background: white; 
 }
+
 .modern-table thead { 
   background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%); 
 }
+
 .modern-table th { 
   text-align: left; 
   padding: 14px 16px; 
@@ -638,6 +734,7 @@ body {
   letter-spacing: 0.5px; 
   border-bottom: 2px solid #e2e8f0; 
 }
+
 .modern-table td { 
   padding: 16px; 
   border-bottom: 1px solid #f1f5f9; 
@@ -645,14 +742,17 @@ body {
   color: #334155; 
   vertical-align: middle; 
 }
+
 .modern-table tbody tr { 
   transition: all 0.2s; 
 }
+
 .modern-table tbody tr:hover { 
   background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%); 
   cursor: pointer; 
   transform: scale(1.005); 
 }
+
 .modern-table tbody tr:last-child td { 
   border-bottom: none; 
 }
@@ -662,6 +762,7 @@ body {
   flex-direction: column; 
   gap: 4px; 
 }
+
 .equipo-code { 
   font-weight: 700; 
   color: #0f172a; 
@@ -671,20 +772,24 @@ body {
   align-items: center; 
   gap: 6px; 
 }
+
 .equipo-id { 
   font-size: 11px; 
   color: #94a3b8; 
   font-family: monospace; 
 }
+
 .ubicacion-cell { 
   display: flex; 
   flex-direction: column; 
   gap: 4px; 
 }
+
 .ubicacion-nombre { 
   font-weight: 600; 
   color: #0f172a; 
 }
+
 .ubicacion-detalles { 
   font-size: 12px; 
   color: #64748b; 
@@ -703,11 +808,13 @@ body {
   font-weight: 600; 
   text-transform: uppercase; 
 }
+
 .estado-badge.activo { 
   background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%); 
   color: #065f46; 
   border: 1px solid #6ee7b7; 
 }
+
 .estado-badge.activo::before { 
   content: ''; 
   width: 6px; 
@@ -716,11 +823,13 @@ body {
   border-radius: 50%; 
   animation: pulse 2s infinite; 
 }
+
 .estado-badge.mantenimiento { 
   background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%); 
   color: #92400e; 
   border: 1px solid #fbbf24; 
 }
+
 .estado-badge.inactivo { 
   background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%); 
   color: #991b1b; 
@@ -734,6 +843,7 @@ body {
   font-weight: 600; 
   font-family: 'Courier New', monospace; 
 }
+
 .temp-normal { color: #10b981; }
 .temp-media { color: #f59e0b; }
 .temp-alta { color: #ef4444; }
@@ -759,6 +869,7 @@ body {
   text-transform: uppercase; 
   letter-spacing: 0.5px; 
 }
+
 .mqtt-badge::before { 
   content: ''; 
   width: 8px; 
@@ -773,6 +884,7 @@ body {
   padding: 48px 24px; 
   color: #94a3b8; 
 }
+
 .empty-state-icon { 
   font-size: 48px; 
   margin-bottom: 12px; 
@@ -781,26 +893,32 @@ body {
   display: flex;
   justify-content: center;
 }
+
 .empty-state p { 
   margin: 0; 
   font-size: 14px; 
 }
 
-/* ===== RESPONSIVE ===== */
+/* ===== 9. RESPONSIVE DESIGN ===== */
 @media (max-width: 1200px) {
   .charts-grid { grid-template-columns: repeat(2, 1fr); }
   .chart-card:nth-child(3) { grid-column: 1 / -1; }
 }
+
 @media (max-width: 768px) {
   .sidebar { width: 100%; height: auto; position: relative; }
   .main-wrap { margin-left: 0; }
   .dash { flex-direction: column; }
+  
   .kpis-grid, .charts-grid, .info-grid { grid-template-columns: 1fr; }
   .chart-card:nth-child(3) { grid-column: auto; }
+  
   .disp-header-content { flex-direction: column; align-items: flex-start; gap: 16px; }
-  .disp-header-actions { width: 100%; justify-content: space-between; }
+  .disp-header-actions { width: 100%; justify-content: space-between; margin-top: 8px; }
+  
   .content { padding: 16px; }
   .dashboard-container { padding: 16px; }
+  
   .donut-container { width: 140px; height: 140px; }
   .chart-svg { height: 180px; }
 }

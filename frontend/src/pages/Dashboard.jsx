@@ -1,6 +1,7 @@
 /* ============================================================
   Dashboard.jsx — Panel de Control INDUSYNC CONNECT
   Autor: Luis Anderson Tique Pinto
+  Versión: Con Actualización en Tiempo Real Optimizada
   =========================================================== */
 
 import React, { useState, useEffect, useMemo } from 'react';
@@ -166,6 +167,9 @@ const KPICard = ({ icon, title, value, subtitle, trend, trendUp, color }) => (
 const Dashboard = () => {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false); // Nuevo estado para refresh silencioso
+  const [lastUpdate, setLastUpdate] = useState(new Date()); // Nuevo estado para hora de actualización
+  
   const [devices, setDevices] = useState([]);
   const [alerts, setAlerts] = useState([]);
   const [kpis, setKpis] = useState({
@@ -177,23 +181,15 @@ const Dashboard = () => {
     mtbf: null,
   });
   const [animarGraficos, setAnimarGraficos] = useState(false);
-  const [, setTick] = useState(0);
 
-  useEffect(() => {
-    const reloj = setInterval(() => setTick((t) => t + 1), 1000);
-    return () => clearInterval(reloj);
-  }, []);
+  // Función centralizada para cargar datos
+  const cargarDatos = async (esManual = false) => {
+    if (esManual) setIsRefreshing(true);
+    
+    try {
+      const token = localStorage.getItem('token');
+      const headers = { Authorization: `Bearer ${token}` };
 
-  useEffect(() => {
-    const timer = setTimeout(() => setAnimarGraficos(true), 300);
-    return () => clearTimeout(timer);
-  }, []);
-
-  useEffect(() => {
-    const token = localStorage.getItem('token');
-    const headers = { Authorization: `Bearer ${token}` };
-
-    const cargar = async () => {
       const [devRes, alertRes] = await Promise.allSettled([
         axios.get(`${API_MANAGE}/api/devices`, { headers }),
         axios.get(`${API_MANAGE}/api/alerts`, { headers })
@@ -201,6 +197,7 @@ const Dashboard = () => {
 
       const devs = devRes.status === 'fulfilled' ? (devRes.value.data?.data || devRes.value.data || []) : [];
       const als = alertRes.status === 'fulfilled' ? (alertRes.value.data?.data || alertRes.value.data || []) : [];
+      
       const devsArr = Array.isArray(devs) ? devs : [];
       const alsArrCrudo = Array.isArray(als) ? als : [];
       const alsArr = dedupeAlerts(alsArrCrudo);
@@ -232,11 +229,26 @@ const Dashboard = () => {
       } catch {
         setKpis(fallback);
       }
-      setLoading(false);
-    };
+      
+      setLastUpdate(new Date()); // Actualizar la hora
+    } catch (error) {
+      console.error("❌ Error actualizando dashboard:", error);
+    } finally {
+      if (esManual) setIsRefreshing(false);
+      setLoading(false); // Asegura que el loading inicial se quite
+    }
+  };
 
-    cargar();
-    const iv = setInterval(cargar, 5000);
+  // Carga inicial y animación
+  useEffect(() => {
+    cargarDatos();
+    const timer = setTimeout(() => setAnimarGraficos(true), 300);
+    return () => clearTimeout(timer);
+  }, []);
+
+  // Actualización automática cada 10 segundos (más suave que 5s para dashboards)
+  useEffect(() => {
+    const iv = setInterval(() => cargarDatos(false), 10000);
     return () => clearInterval(iv);
   }, []);
 
@@ -265,15 +277,26 @@ const Dashboard = () => {
           </div>
           <div className="disp-header-info">
             <h1>Panel de Control</h1>
-            <p>Monitoreo y sincronización de activos industriales en tiempo real</p>
+            <p>
+              Monitoreo y sincronización de activos industriales en tiempo real
+              <span className="last-update">
+                <FontAwesomeIcon icon={faSync} className={isRefreshing ? 'spinning' : ''} />
+                Actualizado: {lastUpdate.toLocaleTimeString()}
+              </span>
+            </p>
           </div>
           <div className="disp-header-actions">
             <span className="disp-mqtt-badge">
               <span className="mqtt-dot"></span>
               Sincronización activa
             </span>
-            <button className="disp-btn-primary" onClick={() => window.location.reload()}>
-              <FontAwesomeIcon icon={faSync} /> Actualizar
+            <button 
+              className="disp-btn-primary" 
+              onClick={() => cargarDatos(true)} 
+              disabled={isRefreshing}
+              title="Actualizar datos manualmente"
+            >
+              <FontAwesomeIcon icon={faSync} /> {isRefreshing ? 'Actualizando...' : 'Actualizar'}
             </button>
           </div>
         </div>
