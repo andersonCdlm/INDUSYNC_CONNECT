@@ -1,3 +1,6 @@
+// ===========================================================
+// alerts.js: Rutas para la gestión de alertas en el backend de gestión.
+// ============================================================
 const express = require('express');
 const router = express.Router();
 const { verifyToken } = require('../middleware/auth');

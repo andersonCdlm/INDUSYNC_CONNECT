@@ -1,3 +1,7 @@
+// ===========================================================
+// tenantContext.js: Middleware para adjuntar el cliente de la base de datos según el tenant (empresa) y el rol del usuario.
+// ============================================================
+
 const { pool } = require('../config/database');
 
 const attachTenantClient = async (req, res, next) => {

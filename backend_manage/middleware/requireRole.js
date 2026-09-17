@@ -7,7 +7,7 @@
  * 
  * @param {string[]} rolesPermitidos - Array de roles que tienen acceso (ej: ['ADMIN_INDUSYNC', 'ADMIN_EMPRESA'])
  * @returns {Function} Middleware de Express
- */
+ **/
 const requireRole = (rolesPermitidos) => {
   return (req, res, next) => {
     // Verificar que req.user exista (debe venir después de verifyToken)

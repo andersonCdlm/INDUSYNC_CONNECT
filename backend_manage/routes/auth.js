@@ -1,3 +1,6 @@
+// ===========================================================
+// auth.js: Rutas para la autenticación de usuarios en el backend de gestión.
+// ============================================================
 const express = require('express');
 const router = express.Router();
 const { verifyToken } = require('../middleware/auth');

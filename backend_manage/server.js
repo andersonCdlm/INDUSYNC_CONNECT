@@ -1,3 +1,6 @@
+// ===========================================================
+// server.js: Punto de entrada para el servidor Express.
+// ============================================================
         require('dotenv').config();
 
         // Las librerías externas

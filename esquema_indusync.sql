@@ -2883,9 +2883,9 @@ ALTER TABLE indusync.telemetria ENABLE ROW LEVEL SECURITY;
 --
 
 CREATE POLICY tenant_alertas ON indusync.alertas USING ((EXISTS ( SELECT 1
-   FROM indusync.dispositivos d
+  FROM indusync.dispositivos d
   WHERE (((d.id_dispositivo)::text = (alertas.id_dispositivo)::text) AND indusync.tenant_ok(d.id_empresa))))) WITH CHECK ((EXISTS ( SELECT 1
-   FROM indusync.dispositivos d
+  FROM indusync.dispositivos d
   WHERE (((d.id_dispositivo)::text = (alertas.id_dispositivo)::text) AND indusync.tenant_ok(d.id_empresa)))));
 
 

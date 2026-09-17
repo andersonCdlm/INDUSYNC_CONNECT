@@ -493,7 +493,7 @@ const Home = () => {
             <a href="#nosotros">Nosotros</a>
           </div>
           <p className="footer-copy">
-            © {new Date().getFullYear()} INDUSYNC CONNECT. Todos los derechos reservados.
+            © {new Date().getFullYear()} INDUSYNC CONNECT. 
           </p>
         </div>
       </footer>

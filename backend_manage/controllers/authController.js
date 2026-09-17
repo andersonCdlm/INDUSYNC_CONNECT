@@ -1,3 +1,7 @@
+// ===========================================================
+// authController.js: Controlador para la autenticación de usuarios en el backend de gestión.
+// ============================================================
+
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { pool } = require('../config/database');
@@ -111,7 +115,7 @@ exports.verify = async (req, res) => {
   }
 };
 
-// LOGOUT
+// LOGOUT 
 exports.logout = async (req, res) => {
   res.json({ success: true, message: 'Sesión cerrada correctamente' });
 };
