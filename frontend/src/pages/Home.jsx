@@ -547,7 +547,7 @@ const Home = () => {
               <li><FontAwesomeIcon icon={faCheck} /> Capacitación incluida</li>
             </ul>
             <Link to="/suscripciones?plan=corporativo" className="plan-btn">
-              Contactar Ventas
+              Suscribirse Ahora
             </Link>
           </div>
         </div>
