@@ -59,7 +59,7 @@ docker compose ps
 | API backend_manage    | http://localhost:3000 |
 | API backend_analytics | http://localhost:8000 |
 | PostgreSQL            | http://localhost:5432 |
-| Broker MQTT           | htcp://localhost:1883 |
+| Broker MQTT           | http://localhost:1883 |
 | Grafana               | http://localhost:3001 |
 
 ## 📟 Firmware ESP32
