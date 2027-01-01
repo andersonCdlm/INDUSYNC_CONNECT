@@ -68,6 +68,18 @@ Código en `iot_firmware/esp32_mqtt`. Publica telemetría JSON
 (presión, temperatura, vibración) a 10 Hz vía MQTT, con almacenamiento
 local (SD/flash) y sincronización automática ante pérdida de conexión.
 
-## 📄 Contacto
+## 🎥 Demo en video
 
-SOLUCIONES INDUSYNC S.A.S. — www.indusync.com.co — Bogotá D.C.
+Video de demostración (4 min, sin audio — se prioriza mostrar el funcionamiento real del sistema):
+
+1. **Control de acceso** — inicio de sesión con diferentes roles de usuario.
+2. **Dashboard de flota** — vista en tiempo real de las bombas de concreto monitoreadas.
+3. **Simulación de sensores (Wokwi)** — ESP32 virtual enviando telemetría (presión, temperatura, vibración) vía MQTT.
+4. **Actualización automática** — el dashboard y los KPIs (MTBF/MTTR) se refrescan en vivo ante cada cambio de los sensores simulados.
+
+👉 **[Ver demo completa](https://youtu.be/KmSJKGIiXvE)**
+
+
+
+
+OLUCIONES INDUSYNC S.A.S. — www.indusync.com.co — Bogotá D.C.
