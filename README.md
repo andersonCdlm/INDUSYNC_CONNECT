@@ -5,7 +5,7 @@ de maquinaria industrial (bombas de concreto), dirigida a Micro, Pequeñas y
 Medianas empresas del sector construcción.
 
 **SOLUCIONES INDUSYNC S.A.S.** — Bogotá, Colombia
-_SENA — Análisis y Desarrollo de Software — Ficha 2977389_
+Desarrollo de Software 
 
 ## Arquitectura (dirigida por eventos)
 
